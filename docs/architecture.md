@@ -21,7 +21,7 @@ Design of the pipeline, the decisions behind it and the evidence that supports e
 
 - Correct types: price as numeric, date as date.
 - Normalized text: lowercase comparisons, no accents, no extra spaces.
-- Cross-catalog duplicates removed (see [Deduplication](#deduplication-across-catalogs)).
+- Cross-catalog duplicates removed (see [Deduplication](#deduplication-across-catalogs)); price conflicts kept (see [Price conflicts](#price-conflicts)).
 - Store identity built here (see [Store key](#store-key)).
 - **Grain:** one price, of one product, in one store, on one date. No duplicates.
 
@@ -97,17 +97,66 @@ Coordinates are not only imprecise in markets (where every stall gets the market
 
 ## Deduplication across catalogs
 
-**Problem:** 9,846 rows are identical except for `catalogo`. The same price appears, for example, in both `Básicos` and `PACIC`.
+**Problem:** 9,846 rows are identical except for `catalogo`. The same price appears in more than one catalog.
 
-**Decision:** keep **one row per price** and add an `is_pacic` flag.
+**Decision:** keep **one row per price**, with a `catalogs` array listing every catalog it appeared in, and an `is_pacic` flag.
 
 | Option | Problem |
 | --- | --- |
 | Keep both rows | Double-counts prices in every average |
 | Drop the duplicate | Loses the fact that the product is part of PACIC |
-| **One row + `is_pacic` flag** | Nothing lost, nothing double-counted |
+| One row, keep only one catalog | A price in an in-scope and an out-of-scope catalog could be filtered out by mistake |
+| **One row + `catalogs` array + `is_pacic` flag** | Nothing lost, nothing double-counted |
 
-**Data quality rule:** same product, store and date with **different prices** in two catalogs is a conflict, not a duplicate. It is counted and reported, never resolved silently.
+### Evidence (first fortnight of July 2026)
+
+SQL: [`sql/02_investigate_clean.sql`](../sql/02_investigate_clean.sql)
+
+| Catalogs merged | Rows |
+| --- | --- |
+| Básicos + PACIC | 5,562 |
+| Frutas y Legumbres + PACIC | 4,076 |
+| Electrodomésticos + Útiles Escolares | 174 |
+| Frutas y Legumbres + Mercados | 32 |
+| Mercados + Pescados y Mariscos | 2 |
+| **Total** | **9,846** |
+
+- 208 merges do not involve PACIC. None of them mixes an in-scope and an out-of-scope catalog in this file, but nothing guarantees that for other files, hence the `catalogs` array.
+- **15,101 prices exist only in PACIC.** Dropping the PACIC catalog would have lost them.
+
+## Price conflicts
+
+**Problem:** 896 cases where the **same product, store and date has more than one price** (0.14% of clean rows). They are not duplicates: both prices were observed.
+
+### Hypothesis rejected
+
+The initial hypothesis was that PACIC, a government price agreement, would be the cheaper price in a PACIC vs regular conflict. **The data says otherwise:**
+
+| PACIC vs other catalog conflicts | 265 |
+| --- | --- |
+| PACIC cheaper | 138 |
+| PACIC more expensive | 127 |
+| Average difference | PACIC 2.3% **more expensive** |
+
+Most conflicts do not involve PACIC at all. They happen **within the same catalog**:
+
+| Catalogs involved | Conflicts |
+| --- | --- |
+| Básicos | 271 |
+| Útiles Escolares | 172 |
+| Básicos vs PACIC | 151 |
+| Frutas y Legumbres vs PACIC | 114 |
+| Medicamentos | 73 |
+| Mercados | 61 |
+| Others | 54 |
+
+Example: the same canola oil, same brand, same store, same day, at $43.50 and $49.90. The data cannot tell why (two captures on the same day, a regular and a promotional price, or two products with the same description), so neither price can be called correct.
+
+### Decision
+
+- **`clean` keeps every observed price.** No price is dropped without a reason.
+- **`analytics` resolves conflicts:** the price of a product in a store on a date is the **median** of its observed prices, with a `has_conflict` flag.
+- **The conflict rate is a data quality metric.** 0.14% is the baseline; a jump in another file signals a change in the source.
 
 ## Idempotent loads
 
@@ -124,6 +173,7 @@ Loading the same fortnight twice must leave exactly the same result as loading i
 | --- | --- | --- |
 | Completeness of key columns ≥ 95% per file | raw | Standard practice |
 | No price ≤ 0 | clean | Exploration |
-| Same product, store and date with different prices across catalogs | clean | Deduplication |
+| Conflict rate (same product, store and date, different prices) stays near 0.14% | clean | Price conflicts |
+| Rows in several catalogs = merged duplicates | clean | Deduplication |
 | Coordinates inconsistent with the declared municipality | clean | Store key validation |
 | Store present in one fortnight and missing in the next | clean | Pending (splits across fortnights) |
