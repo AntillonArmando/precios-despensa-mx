@@ -20,9 +20,19 @@ CREATE TABLE IF NOT EXISTS raw.prices (
     municipio         TEXT,
     latitud           TEXT,
     longitud          TEXT,
+    folio             TEXT,       -- only in some files (June 2026)
+    cv_producto       TEXT,       -- only in some files (June 2026)
+    cv_marca          TEXT,       -- only in some files (June 2026)
     source_file       TEXT        NOT NULL,
     loaded_at         TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- For databases created before June 2026 columns existed: add them.
+-- IF NOT EXISTS makes this safe to run on new and old databases alike.
+ALTER TABLE raw.prices
+    ADD COLUMN IF NOT EXISTS folio       TEXT,
+    ADD COLUMN IF NOT EXISTS cv_producto TEXT,
+    ADD COLUMN IF NOT EXISTS cv_marca    TEXT;
 
 -- Speeds up deleting one file's rows when it is reloaded.
 CREATE INDEX IF NOT EXISTS idx_raw_prices_source_file

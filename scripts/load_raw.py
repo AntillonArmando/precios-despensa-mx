@@ -2,7 +2,8 @@
 Load source CSV files into the raw layer (raw.prices).
 
 For each CSV file in data/raw/:
-  1. Check that its header has the 15 expected columns, in order.
+  1. Check its header: the 15 required columns in order, then only
+     known optional columns (added by Profeco in some files).
   2. In ONE transaction:
        - delete any rows previously loaded from this file,
        - insert every row of the file,
@@ -30,11 +31,16 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 
-EXPECTED_COLUMNS = [
+# Columns every file must have, in this order.
+REQUIRED_COLUMNS = [
     "producto", "presentacion", "marca", "categoria", "catalogo", "precio",
     "fecha_registro", "cadena_comercial", "giro", "nombre_comercial",
     "direccion", "estado", "municipio", "latitud", "longitud",
 ]
+
+# Columns Profeco added in some files only (June 2026). Accepted after the
+# required ones and stored in raw; NULL for files that do not have them.
+OPTIONAL_COLUMNS = ["folio", "cv_producto", "cv_marca"]
 
 # Credentials come from .env (never written in the code).
 load_dotenv(PROJECT_ROOT / ".env")
@@ -46,11 +52,6 @@ DB_SETTINGS = {
     "user": os.environ["POSTGRES_USER"],
     "password": os.environ["POSTGRES_PASSWORD"],
 }
-
-COPY_SQL = f"""
-    COPY raw.prices ({", ".join(EXPECTED_COLUMNS)}, source_file)
-    FROM STDIN
-"""
 
 LOG_SQL = """
     INSERT INTO raw.load_log (source_file, row_count)
@@ -67,15 +68,25 @@ def load_file(conn, csv_path):
     # utf-8-sig removes the BOM found during exploration.
     with open(csv_path, encoding="utf-8-sig", newline="") as f:
         reader = csv.reader(f)
-
-        # 1. Schema check: fail fast if Profeco changed the columns.
         header = next(reader)
-        if header != EXPECTED_COLUMNS:
+
+        # 1. Schema check: the 15 required columns first, then only known extras.
+        #    Fail fast if Profeco changes the format in an unknown way.
+        extras = header[len(REQUIRED_COLUMNS):]
+        if header[:len(REQUIRED_COLUMNS)] != REQUIRED_COLUMNS or any(
+            column not in OPTIONAL_COLUMNS for column in extras
+        ):
             raise ValueError(
                 f"{source_file}: unexpected columns.\n"
-                f"  Expected: {EXPECTED_COLUMNS}\n"
+                f"  Required: {REQUIRED_COLUMNS}\n"
+                f"  Optional: {OPTIONAL_COLUMNS}\n"
                 f"  Found:    {header}"
             )
+        if extras:
+            print(f"    {source_file}: extra columns {extras}")
+
+        # COPY the columns this file actually has, plus the source file name.
+        copy_sql = f"COPY raw.prices ({', '.join(header)}, source_file) FROM STDIN"
 
         # 2. Everything below runs in a single transaction.
         with conn.transaction():
@@ -83,13 +94,13 @@ def load_file(conn, csv_path):
                 cur.execute("DELETE FROM raw.prices WHERE source_file = %s", (source_file,))
 
                 rows_read = 0
-                with cur.copy(COPY_SQL) as copy:
+                with cur.copy(copy_sql) as copy:
                     # Line 1 is the header, so data starts on line 2.
                     for line_number, row in enumerate(reader, start=2):
-                        if len(row) != len(EXPECTED_COLUMNS):
+                        if len(row) != len(header):
                             raise ValueError(
                                 f"{source_file}, line {line_number}: "
-                                f"expected {len(EXPECTED_COLUMNS)} values, found {len(row)}"
+                                f"expected {len(header)} values, found {len(row)}"
                             )
                         # Empty strings are stored as NULL (missing value).
                         values = [value if value != "" else None for value in row]

@@ -116,8 +116,8 @@ SELECT
     -- In scope for "groceries" if any of its catalogs is in scope (decision 1)
     bool_or(EXISTS (
         SELECT 1 FROM unnest(p.catalogs) AS c
-        WHERE unaccent(c) IN ('Basicos', 'Frutas y Legumbres', 'Mercados',
-                              'Pescados y Mariscos', 'PACIC')
+        WHERE c IN ('basicos', 'frutas y legumbres', 'mercados',
+                    'pescados y mariscos', 'pacic')  -- normalized in clean
     ))                                              AS is_grocery
 FROM clean.prices AS p
 GROUP BY 1, 2, 3;

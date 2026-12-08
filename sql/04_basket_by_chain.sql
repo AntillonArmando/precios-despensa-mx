@@ -1,5 +1,6 @@
 -- Question: which chain has the cheapest v1 basket in Mexico City?
--- Built on the analytics star schema.
+-- Built on the analytics star schema. Pinned to the fortnight shown in the README;
+-- change the fortnight below to ask about another one.
 -- Rules:
 --   - Price of a product in a chain = median of its daily prices in that chain.
 --   - Only chains that sell all 15 products are ranked.
@@ -13,13 +14,15 @@ SELECT
 FROM analytics.fact_price  AS f
 JOIN analytics.dim_store   AS s USING (store_id)
 JOIN analytics.dim_product AS d USING (product_id)
+JOIN analytics.dim_date    AS dd USING (price_date)
 JOIN analytics.basket_v1   AS b ON b.product_name = d.product_name
                                AND b.presentation = d.presentation
 WHERE f.is_grocery
+  AND dd.fortnight = '2026-07-Q1'
   AND unaccent(s.state) = 'Ciudad de Mexico'
 GROUP BY s.chain, d.product_name;
 
-\echo '1. Cheapest full basket by chain, Mexico City (MXN)'
+\echo '1. Cheapest full basket by chain, Mexico City, 2026-07-Q1 (MXN)'
 SELECT
     chain,
     count(*)               AS products_found,
