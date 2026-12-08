@@ -22,24 +22,53 @@ This project builds a pipeline that ingests, cleans and models that data so the 
 3. How has the price of each product changed across 2026?
 4. Did my basket go up more or less than official inflation?
 
-## First result
+## Results: 2026 in Mexico City
 
-**Which chain has the cheapest v1 basket in Mexico City?** First fortnight of July 2026, 15 products, median price per product in each chain. Only chains that sell all 15 products are ranked.
+Nine fortnights published by Profeco (January–July 2026), 15 everyday products. The price of each product in a fortnight is the **median** of all its prices in Mexico City grocery stores, markets and tortilla shops.
 
-| Chain | Basket total (MXN) |
-| --- | --- |
-| Hipermercado Soriana | 462.70 |
-| Mega Soriana | 463.30 |
-| Chedraui | 464.40 |
-| Wal-mart | 466.25 |
-| Chedraui Selecto | 467.15 |
-| Soriana Super | 468.75 |
+### The basket got 2.6% cheaper
 
-- The gap between the cheapest and the most expensive full basket is **$6.05 MXN (1.3%)**: among large chains, prices are almost identical.
-- Bodega Aurrera, La Comer, Sumesa and Walmart Express sell 14 of 15 products in the exact v1 presentation (missing tuna, sugar or oil), so they are not ranked. They likely sell those products in other sizes, which v2 will handle.
-- One fortnight only. The full 2026 history will show whether this holds over time.
+![Basket total per fortnight](docs/img/basket_total_2026.png)
 
-Query: [`sql/04_basket_by_chain.sql`](sql/04_basket_by_chain.sql)
+The basket went from **$474.40** (early January) to **$462.30** (late July), with its lowest point in late June (**$440.73, −7.1%**). Profeco did not publish the first half of February, March or April, so the dashed line is not data.
+
+### Fresh food drives the change; packaged goods barely move
+
+![Product prices indexed to January](docs/img/products_index_2026.png)
+
+| Product | Jan Q1 (MXN) | Jul Q2 (MXN) | Change |
+| --- | --- | --- | --- |
+| Potato (1 kg) | 30.90 | 50.90 | **+64.7%**, rising all year |
+| Eggs (18) | 57.50 | 41.00 | **−28.7%** |
+| Whole chicken (1 kg) | 49.20 | 36.00 | **−26.8%** |
+| Tomato (1 kg) | 22.00 | 16.85 | −23.4%, after **peaking at $54.75 in May** (+149%) |
+| Sliced bread | 54.00 | 54.00 | 0.0% (range 0.6% all year) |
+| Vegetable oil | 29.50 | 29.90 | +1.4% (range 1.7%) |
+
+The basket got cheaper because eggs and chicken fell more than potatoes rose. A stable total hides large moves that cancel out.
+
+### No chain is always the cheapest
+
+Only chains that sell all 15 products in a fortnight are ranked in it.
+
+| Chain | Times cheapest | Average rank (of 6) |
+| --- | --- | --- |
+| Chedraui Selecto | **4 of 8** | **2.1** |
+| Chedraui | 3 of 9 | 2.7 |
+| Mega Soriana | 1 of 9 | 2.9 |
+| Hipermercado Soriana | 1 of 9 | 3.3 |
+| Wal-mart | 0 of 9 | 4.6 |
+| Soriana Super | 0 of 9 | 5.0 |
+
+An earlier version of this README, based on a single fortnight (July Q1), named Hipermercado Soriana the cheapest chain. With the full history it ranked first **only once**. One snapshot was not enough.
+
+### Caveats
+
+- **Profeco does not visit the same stores every fortnight** (between 1,563 and 1,830 stores). Part of a change can come from which stores were visited, not only from prices. A next step is to repeat the analysis on stores present in every fortnight.
+- Three months are missing (February Q1, March, April).
+- The basket uses one exact presentation per product; chains that sell a product only in another size are not ranked (v2 will compare price per kg/L).
+
+Queries: [`sql/05_basket_over_time.sql`](sql/05_basket_over_time.sql) · [`sql/04_basket_by_chain.sql`](sql/04_basket_by_chain.sql)
 
 ## Scope (v1)
 
@@ -78,7 +107,7 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 - [x] Build the analytics layer (star schema)
 - [x] First answer: cheapest basket by chain in Mexico City
 - [x] Load the full 2026 history (9 fortnights) and fix source text damage
-- [ ] Basket price over time
+- [x] Basket price over time, by product and by chain
 - [ ] Incremental loads per fortnight
 - [x] Data quality checks (SQL, run after every build)
 - [ ] Orchestration
@@ -102,6 +131,7 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 ```
 ├── data/raw/                     # source CSVs (not versioned, see below)
 ├── docs/
+│   ├── img/                      # charts used in this README
 │   ├── exploration_notes.md      # data profiling findings and scope decisions
 │   └── architecture.md           # layers, keys, deduplication, conflicts, checks
 ├── scripts/
@@ -117,7 +147,8 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 │   ├── 03_create_analytics.sql   # analytics layer: star schema
 │   ├── 03_check_analytics.sql    # analytics layer reconciliation checks
 │   ├── 03_investigate_basket.sql # one-off: why a basket product went missing
-│   ├── 04_basket_by_chain.sql    # first answer: cheapest basket by chain
+│   ├── 04_basket_by_chain.sql    # cheapest basket by chain, one fortnight
+│   ├── 05_basket_over_time.sql   # basket, products and chains across 2026
 │   └── preview_basket_by_chain.sql
 ├── docker-compose.yml            # PostgreSQL 17
 ├── .env.example                  # database settings template (copy to .env)
@@ -147,6 +178,7 @@ Requirements: Docker Desktop and Python 3.
    docker compose exec -T postgres psql -U despensa -d despensa < sql/02_check_clean.sql
    docker compose exec -T postgres psql -U despensa -d despensa < sql/03_check_analytics.sql
    docker compose exec -T postgres psql -U despensa -d despensa < sql/04_basket_by_chain.sql
+   docker compose exec -T postgres psql -U despensa -d despensa < sql/05_basket_over_time.sql
    ```
 
 On Windows PowerShell, replace `< file.sql` with `Get-Content file.sql |` at the start of the command.
