@@ -68,11 +68,14 @@ FROM generate_series(
 ALTER TABLE analytics.dim_date ADD PRIMARY KEY (price_date);
 
 -- ---------------------------------------------------------------------------
--- basket_v1: the 15 products of the v1 basket, with their exact names.
--- Any brand counts. To change the basket, change only this table.
+-- basket_v1: the 15 products of the v1 basket, with every exact spelling
+-- found in the data. Matching ignores case and accents, because Profeco does
+-- not always write a presentation the same way (May 2026: 'Roatan' with a
+-- capital R). basket_item is the one name per product; an item can map to
+-- several spellings. Any brand counts. To change the basket, change only this table.
 -- ---------------------------------------------------------------------------
 CREATE TABLE analytics.basket_v1 AS
-SELECT DISTINCT p.product_name, p.presentation
+SELECT DISTINCT b.product_name AS basket_item, p.product_name, p.presentation
 FROM analytics.dim_product AS p
 JOIN (
     VALUES
@@ -92,8 +95,8 @@ JOIN (
         ('Papa',                    '1 Kg. Granel. Alfa/blanca'),
         ('Platano',                 '1 Kg. Granel. Tabasco/chiapas/roatan/portalimon')
 ) AS b (product_name, presentation)
-  ON unaccent(p.product_name) = b.product_name
- AND unaccent(p.presentation) = b.presentation;
+  ON lower(unaccent(p.product_name)) = lower(b.product_name)
+ AND lower(unaccent(p.presentation)) = lower(b.presentation);
 
 ALTER TABLE analytics.basket_v1 ADD PRIMARY KEY (product_name, presentation);
 

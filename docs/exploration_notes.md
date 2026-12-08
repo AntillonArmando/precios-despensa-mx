@@ -8,7 +8,7 @@ Design decisions that came out of these notes are in [`architecture.md`](archite
 
 - **Origin:** Profeco, *Quién es Quién en los Precios* (QQP) program, open data on datos.gob.mx.
 - **Publication:** one dataset per year, one file per fortnight.
-- **File analyzed:** `prueba01.csv` (first fortnight of July 2026).
+- **File analyzed:** first fortnight of July 2026 (now `qqp_2026_07_q1.csv`).
 - **Lag:** July data is published months later. Loads will run per fortnight, not daily.
 
 ## Format
@@ -168,6 +168,6 @@ Data: first fortnight of July 2026, Mexico City, in-scope catalogs. Selected wit
 ## Open questions
 
 - What exactly is `PACIC`? (Probably the government's anti-inflation package; to be confirmed.)
-- Are columns identical across all files and years? Another file must be compared.
+- ~~Are columns identical across all files?~~ **Answered:** the 15 columns are the same in all 9 files of 2026, but June adds 3 optional columns, and the text encoding differs between files. See [architecture](architecture.md#source-text-damage).
 - Why are 3 boroughs missing? No data collected there, or just this fortnight?
 - How often is a new file published, and with how much lag exactly?

@@ -17,10 +17,11 @@ Design of the pipeline, the decisions behind it and the evidence that supports e
 - Two control columns on every row: `source_file` and `loaded_at`. Any value can be traced back to the file it came from.
 - **Grain:** one row of a source CSV.
 
-### `clean`: typed, normalized, deduplicated
+### `clean`: decoded, repaired, typed, normalized, deduplicated
 
+- Broken text fixed first: CP850 files decoded and `?` characters repaired (see [Source text damage](#source-text-damage)).
 - Correct types: price as numeric, date as date.
-- Normalized text: lowercase comparisons, no accents, no extra spaces.
+- Normalized text: lowercase comparisons, no accents, no extra spaces. Catalog names stored lowercase without accents (`basicos`, `pacic`).
 - Cross-catalog duplicates removed (see [Deduplication](#deduplication-across-catalogs)); price conflicts kept (see [Price conflicts](#price-conflicts)).
 - Store identity built here (see [Store key](#store-key)).
 - **Grain:** one price, of one product, in one store, on one date. No duplicates.
@@ -175,6 +176,53 @@ Example: the same canola oil, same brand, same store, same day, at $43.50 and $4
 - **`analytics` resolves conflicts:** the price of a product in a store on a date is the **median** of its observed prices, with a `has_conflict` flag.
 - **The conflict rate is a data quality metric.** 0.14% is the baseline; a jump in another file signals a change in the source.
 
+## Source text damage
+
+Found when the full 2026 history was loaded (9 fortnights, 5,349,685 rows). **Profeco does not write text consistently between files.** Left alone, it silently split stores and products: the same store got a different `store_id` in different months, and the basket could not find its products.
+
+### What was wrong
+
+| Problem | Files | Example | Effect |
+| --- | --- | --- | --- |
+| Catalog names written differently | Jan–Jun vs Jul | `Basicos`, `Pacic` vs `Básicos`, `PACIC` | PACIC prices from Jan–Jun not flagged and partly left out of the grocery scope |
+| **Whole file in a broken encoding** | Jan Q1, Jan Q2, Feb Q2 | `Benito Juµrez`, `Azécar`, `Chöcharo` | Every accented store, product and municipality differed from other months |
+| **Accented letters replaced by `?`** | Mostly Jun (≈350k rows per file), some May | `Coyoac?n`, `Acido F?lico`, `Delegaci?n` | Same as above, and not decodable by a fixed rule |
+| Same presentation with different capitals | May | `Roatán/Portalimón` vs `roatán/portalimón` | Banana missing from the May basket |
+| Rows identical in every column | May, Jun | 132 rows | Collapsed by deduplication |
+| Three extra columns | Jun | `folio`, `cv_producto`, `cv_marca` | Stored in `raw`; not used (`cv_producto` maps to several presentations, so it is not a product ID) |
+
+### Fix 1: decode the broken files (step 0a)
+
+The January and February text was uppercase CP850, read as Latin-1 and then title-cased. That damage follows a **fixed rule**, so it is decoded, not guessed: `µ`→á, `à`→ó, `ö`→í, `é`→ú, `¥`→ñ, and so on (`clean.fix_cp850()`).
+
+- **Validated before applying it:** 84%–96% of the decoded values appear verbatim in the May and July files (the rest are products no longer sold later), and none of those files contains a genuine `é`.
+- Applied **only to files that contain the marker characters**, detected by the SQL itself. A clean file, where `é` really is `é`, is never touched.
+
+### Fix 2: repair `?` against a reference dictionary (step 0b)
+
+A `?` cannot be decoded: `Ma?z` could be any letter. But other files contain the same values written correctly. For every damaged value, the build looks for values in the same column, without `?` and with accents, that match it with each `?` standing for exactly one character.
+
+- **Exactly one candidate → repaired.** Zero or several → left as is and counted.
+- Every repair comes from a value seen in the data; nothing is invented. The log is kept in `clean.text_repairs`.
+- Fix 1 must run first: before it, `Benito Ju?rez` matched both `Benito Juárez` and the broken `Benito Juµrez`, so almost everything was ambiguous.
+
+### Fix 3: match the basket without case or accents
+
+`basket_v1` maps each of the 15 items to every spelling found in the data (`basket_item` → `product_name`, `presentation`).
+
+### Result
+
+| Check | Before | After |
+| --- | --- | --- |
+| Distinct stores | 4,481 | **2,296** (about half were the same store split by spelling) |
+| Damaged `?` values repaired | few (most ambiguous) | **1,639 repaired**, 70 ambiguous, 20 without a match |
+| PACIC rows | 50,841 | **219,630** |
+| Basket products found in Mexico City | 11 of 15 in Jan, Feb, Jun; 14 in May | **15 of 15 in all 9 fortnights** |
+| July Q1 clean rows (regression) | 656,063 | 656,063 |
+| First result in README (regression) | $462.70 … | identical |
+
+Every row in `clean` carries `encoding_fixed` and `text_repaired`, so any number can be traced back to whether its text was touched.
+
 ## Idempotent loads
 
 Loading the same fortnight twice must leave exactly the same result as loading it once.
@@ -184,13 +232,16 @@ Loading the same fortnight twice must leave exactly the same result as loading i
 3. **Both steps in one transaction:** a failed load never leaves a half-deleted file.
 4. **Safety net:** a unique constraint on the natural key of a price in `clean`. Duplicates are rejected by the database instead of stored silently.
 
-## Data quality rules (so far)
+## Data quality rules
 
 | Rule | Layer | Origin |
 | --- | --- | --- |
 | Completeness of key columns ≥ 95% per file | raw | Standard practice |
 | No price ≤ 0 | clean | Exploration |
 | Conflict rate (same product, store and date, different prices) stays near 0.14% | clean | Price conflicts |
-| Rows in several catalogs = merged duplicates | clean | Deduplication |
+| Rows in several catalogs + exact duplicates = merged duplicates | clean | Deduplication |
+| Damaged `?` values: repaired / ambiguous / no match, per column | clean | Source text damage |
+| Basket has all 15 products in every fortnight | analytics | Source text damage |
+| Header = 15 required columns + only known optional ones | raw (loader) | June extra columns |
 | Coordinates inconsistent with the declared municipality | clean | Store key validation |
 | Store present in one fortnight and missing in the next | clean | Pending (splits across fortnights) |

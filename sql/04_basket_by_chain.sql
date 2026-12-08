@@ -29,7 +29,7 @@ SELECT
     sum(median_price_mxn)  AS basket_total_mxn
 FROM chain_product
 GROUP BY chain
-HAVING count(*) = (SELECT count(*) FROM analytics.basket_v1)
+HAVING count(*) = (SELECT count(DISTINCT basket_item) FROM analytics.basket_v1)
 ORDER BY basket_total_mxn;
 
 \echo '2. Chains missing exactly one product: which one?'
@@ -38,9 +38,9 @@ FROM (
     SELECT chain
     FROM chain_product
     GROUP BY chain
-    HAVING count(*) = (SELECT count(*) FROM analytics.basket_v1) - 1
+    HAVING count(*) = (SELECT count(DISTINCT basket_item) FROM analytics.basket_v1) - 1
 ) AS c
-CROSS JOIN analytics.basket_v1 AS b
+CROSS JOIN (SELECT DISTINCT product_name FROM analytics.basket_v1) AS b
 WHERE NOT EXISTS (
     SELECT 1 FROM chain_product AS cp
     WHERE cp.chain = c.chain AND cp.product_name = b.product_name

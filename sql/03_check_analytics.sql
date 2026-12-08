@@ -6,7 +6,8 @@ SELECT
     (SELECT count(*) FROM analytics.dim_store)   AS stores,
     (SELECT count(*) FROM analytics.dim_product) AS products,
     (SELECT count(*) FROM analytics.dim_date)    AS days,
-    (SELECT count(*) FROM analytics.basket_v1)   AS basket_items;
+    (SELECT count(DISTINCT basket_item) FROM analytics.basket_v1) AS basket_items,
+    (SELECT count(*) FROM analytics.basket_v1)   AS basket_spellings;
 
 \echo '2. Reconciliation: observations in fact_price must equal rows in clean'
 SELECT
