@@ -2,7 +2,7 @@
 
 A data pipeline that turns Profeco's public retail price data into answers anyone can use: **where is my grocery list cheapest, and how much have prices really gone up?**
 
-> **Status:** 🚧 In progress. Data exploration and scope are done; the pipeline is being designed. See the [roadmap](#roadmap).
+> **Status:** 🚧 In progress. The pipeline runs end to end on one fortnight (raw → clean → analytics) and gives a first answer. Next: the full 2026 history. See the [roadmap](#roadmap).
 
 ## The problem
 
@@ -52,14 +52,35 @@ From exploring the first fortnight of July 2026 (full notes in [`docs/exploratio
 - [x] Design the architecture (layers, keys, deduplication) → [`docs/architecture.md`](docs/architecture.md)
 - [x] Validate the store key against the data
 - [x] Load raw data into PostgreSQL running in Docker
-- [ ] Build the clean and analytical layers (star schema)
+- [x] Build the clean layer (types, store key, deduplication)
+- [x] Build the analytics layer (star schema)
+- [x] First answer: cheapest basket by chain in Mexico City
 - [ ] Incremental loads per fortnight
 - [ ] Automated data quality checks
 - [ ] Orchestration
 - [ ] Public dashboard
 - [ ] v2: normalize product sizes (price per kg/L)
 
-## Planned architecture
+## First result
+
+**Which chain has the cheapest v1 basket in Mexico City?** First fortnight of July 2026, 15 products, median price per product in each chain. Only chains that sell all 15 products are ranked.
+
+| Chain | Basket total (MXN) |
+| --- | --- |
+| Hipermercado Soriana | 462.70 |
+| Mega Soriana | 463.30 |
+| Chedraui | 464.40 |
+| Wal-mart | 466.25 |
+| Chedraui Selecto | 467.15 |
+| Soriana Super | 468.75 |
+
+- The gap between the cheapest and the most expensive full basket is **$6.05 MXN (1.3%)**: among large chains, prices are almost identical.
+- Bodega Aurrera, La Comer, Sumesa and Walmart Express sell 14 of 15 products in the exact v1 presentation (missing tuna, sugar or oil), so they are not ranked. They likely sell those products in other sizes, which v2 will handle.
+- One fortnight only. The full 2026 history will show whether this holds over time.
+
+Query: [`sql/04_basket_by_chain.sql`](sql/04_basket_by_chain.sql)
+
+## Architecture
 
 ```
 datos.gob.mx  →  raw  →  clean  →  analytics  →  dashboard
@@ -69,34 +90,60 @@ datos.gob.mx  →  raw  →  clean  →  analytics  →  dashboard
 
 Details and the evidence behind each decision: [`docs/architecture.md`](docs/architecture.md).
 
-Tools: Python (pandas), PostgreSQL, Docker. More will be added only when there is a concrete reason to.
+Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be added only when there is a concrete reason to.
 
 ## Repository structure
 
 ```
-├── data/raw/              # source CSVs (not versioned, see below)
+├── data/raw/                     # source CSVs (not versioned, see below)
 ├── docs/
-│   ├── exploration_notes.md   # data profiling findings and scope decisions
-│   └── architecture.md        # layers, keys, deduplication, data quality rules
+│   ├── exploration_notes.md      # data profiling findings and scope decisions
+│   └── architecture.md           # layers, keys, deduplication, conflicts, checks
 ├── scripts/
-│   ├── explore_data.py        # data profiling: nulls, duplicates, dates, prices
-│   ├── select_basket.py       # picks the v1 basket from the data
-│   └── validate_store_key.py  # tests the store key against merge/split risks
+│   ├── load_raw.py               # idempotent loader: CSV → raw.prices
+│   ├── explore_data.py           # data profiling: nulls, duplicates, dates, prices
+│   ├── select_basket.py          # picks the v1 basket from the data
+│   └── validate_store_key.py     # tests the store key against merge/split risks
+├── sql/
+│   ├── 01_create_raw.sql         # raw layer tables
+│   ├── 02_create_clean.sql       # clean layer: types, store key, deduplication
+│   ├── 02_check_clean.sql        # clean layer quality checks
+│   ├── 02_investigate_clean.sql  # one-off investigation of duplicates and conflicts
+│   ├── 03_create_analytics.sql   # analytics layer: star schema
+│   ├── 03_check_analytics.sql    # analytics layer reconciliation checks
+│   ├── 04_basket_by_chain.sql    # first answer: cheapest basket by chain
+│   └── preview_basket_by_chain.sql
+├── docker-compose.yml            # PostgreSQL 17
+├── .env.example                  # database settings template (copy to .env)
+├── requirements.txt
 └── README.md
 ```
 
 ## How to run it
 
-1. Download a fortnight file from the *Programa Quién es quién en los precios* dataset on datos.gob.mx.
-2. Save it as `data/raw/prueba01.csv`.
-3. Install dependencies and run:
+Requirements: Docker Desktop and Python 3.
 
-```bash
-pip install pandas
-python scripts/explore_data.py
-python scripts/select_basket.py
-python scripts/validate_store_key.py
-```
+1. **Start the database.** Copy `.env.example` to `.env`, set a password, then:
+   ```bash
+   docker compose up -d
+   ```
+2. **Get the data.** Download a fortnight file from the *Programa Quién es quién en los precios* dataset on datos.gob.mx and save it in `data/raw/`.
+3. **Load and transform:**
+   ```bash
+   pip install -r requirements.txt
+   docker compose exec -T postgres psql -U despensa -d despensa < sql/01_create_raw.sql
+   python scripts/load_raw.py
+   docker compose exec -T postgres psql -U despensa -d despensa < sql/02_create_clean.sql
+   docker compose exec -T postgres psql -U despensa -d despensa < sql/03_create_analytics.sql
+   ```
+4. **Check and query:**
+   ```bash
+   docker compose exec -T postgres psql -U despensa -d despensa < sql/02_check_clean.sql
+   docker compose exec -T postgres psql -U despensa -d despensa < sql/03_check_analytics.sql
+   docker compose exec -T postgres psql -U despensa -d despensa < sql/04_basket_by_chain.sql
+   ```
+
+On Windows PowerShell, replace `< file.sql` with `Get-Content file.sql |` at the start of the command.
 
 Data files are not included in the repository: they are hundreds of MB each and are published by Profeco.
 

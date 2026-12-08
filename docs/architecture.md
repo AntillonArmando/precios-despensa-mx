@@ -35,15 +35,32 @@ Design of the pipeline, the decisions behind it and the evidence that supports e
                  basket_v1
 ```
 
-| Table | Contents |
-| --- | --- |
-| `fact_price` | One row per price, with keys to each dimension |
-| `dim_product` | Product name, size (presentation), brand, category |
-| `dim_store` | Chain, store name, address, municipality, state, coordinates, store type |
-| `dim_date` | Date, fortnight, month, year |
-| `basket_v1` | The 15 products in the v1 basket, with their exact size |
+| Table | Grain | Contents |
+| --- | --- | --- |
+| `fact_price` | One price per product, per store, per day | `price_mxn` (median of observed prices), `observations`, `has_conflict`, `is_pacic`, `is_grocery` |
+| `dim_product` | One product (name + presentation + brand + category) | `product_id` (hash), name, presentation, brand, category |
+| `dim_store` | One store | `store_id`, chain, store name, store type, address, municipality, state, coordinates |
+| `dim_date` | One day | Date, year, month, fortnight (`2026-07-Q1`), day of week |
+| `basket_v1` | One basket item | The 15 products of the v1 basket (any brand) |
+
+- **Primary key = grain.** `fact_price` is keyed on `(store_id, product_id, price_date)`, so the database enforces one price per product, store and day.
+- **Foreign keys** from `fact_price` to every dimension: no price can point to a store, product or date that does not exist.
+- **Conflicts are resolved here** with the median and flagged with `has_conflict` (see [Price conflicts](#price-conflicts)).
+- **`is_grocery`** is true when any of the price's catalogs is in scope (decision 1). The scope lives in one place.
 
 A star schema stores each store's details once instead of repeating them on thousands of price rows, and keeps analytical queries simple. Changing the basket only changes `basket_v1`.
+
+### Validation (first fortnight of July 2026)
+
+SQL: [`sql/03_check_analytics.sql`](../sql/03_check_analytics.sql)
+
+| Check | Result |
+| --- | --- |
+| Stores / products / days / basket items | 1,779 / 3,704 / 15 / 15 |
+| Observations in `fact_price` = rows in `clean` | 656,063 = 656,063 |
+| Rows in `fact_price` | 655,114 (conflicts collapsed into one row each) |
+| Conflicts resolved with the median | 896 |
+| Grocery / other prices | 400,738 / 254,376 |
 
 ## Store key
 
