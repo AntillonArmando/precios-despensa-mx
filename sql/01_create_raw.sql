@@ -44,3 +44,8 @@ CREATE TABLE IF NOT EXISTS raw.load_log (
     row_count    INTEGER     NOT NULL,
     loaded_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- File fingerprint (SHA-256). Lets the loader skip files that were already
+-- loaded and have not changed: incremental loads.
+ALTER TABLE raw.load_log
+    ADD COLUMN IF NOT EXISTS file_sha256 TEXT;

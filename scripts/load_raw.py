@@ -13,11 +13,17 @@ For each CSV file in data/raw/:
 
 Loading the same file twice leaves the same result as loading it once.
 
+Incremental: each file's SHA-256 fingerprint is stored in raw.load_log.
+A file already loaded with the same fingerprint is skipped. A new or
+changed file is (re)loaded. Use --force to reload everything.
+
 Usage (from the project root, with the database running):
     python scripts/load_raw.py
+    python scripts/load_raw.py --force
 """
 
 import csv
+import hashlib
 import os
 import sys
 import time
@@ -54,14 +60,33 @@ DB_SETTINGS = {
 }
 
 LOG_SQL = """
-    INSERT INTO raw.load_log (source_file, row_count)
-    VALUES (%s, %s)
+    INSERT INTO raw.load_log (source_file, row_count, file_sha256)
+    VALUES (%s, %s, %s)
     ON CONFLICT (source_file)
-    DO UPDATE SET row_count = EXCLUDED.row_count, loaded_at = now()
+    DO UPDATE SET row_count = EXCLUDED.row_count,
+                  file_sha256 = EXCLUDED.file_sha256,
+                  loaded_at = now()
 """
 
 
-def load_file(conn, csv_path):
+def file_sha256(path):
+    """Fingerprint of a file: changes if even one byte of the file changes."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def already_loaded(conn, source_file, sha256):
+    """True if this exact file (same name, same fingerprint) is already in raw."""
+    row = conn.execute(
+        "SELECT file_sha256 FROM raw.load_log WHERE source_file = %s", (source_file,)
+    ).fetchone()
+    return row is not None and row[0] == sha256
+
+
+def load_file(conn, csv_path, sha256):
     """Load one CSV into raw.prices. Returns the number of rows loaded."""
     source_file = csv_path.name
 
@@ -115,28 +140,43 @@ def load_file(conn, csv_path):
                         f"{source_file}: read {rows_read:,} rows but found {rows_in_db:,} in the database"
                     )
 
-                cur.execute(LOG_SQL, (source_file, rows_read))
+                cur.execute(LOG_SQL, (source_file, rows_read, sha256))
 
     return rows_read
 
 
-def main():
+def load_all(force=False):
+    """
+    Load every CSV in data/raw/ that is new or changed.
+    Returns (files_loaded, files_skipped, rows_loaded).
+    """
     csv_files = sorted(RAW_DATA_DIR.glob("*.csv"))
     if not csv_files:
-        print(f"No CSV files found in {RAW_DATA_DIR}")
-        sys.exit(1)
+        raise FileNotFoundError(f"No CSV files found in {RAW_DATA_DIR}")
 
-    print(f"Files to load: {len(csv_files)}")
+    loaded, skipped, total_rows = 0, 0, 0
     # autocommit=True: nothing is committed implicitly; each conn.transaction()
-    # block below is its own explicit transaction (all or nothing per file).
+    # block in load_file is its own explicit transaction (all or nothing per file).
     with psycopg.connect(**DB_SETTINGS, autocommit=True) as conn:
         for csv_path in csv_files:
+            sha256 = file_sha256(csv_path)
+            if not force and already_loaded(conn, csv_path.name, sha256):
+                print(f"  {csv_path.name}: unchanged, skipped")
+                skipped += 1
+                continue
             start = time.perf_counter()
-            rows = load_file(conn, csv_path)
+            rows = load_file(conn, csv_path, sha256)
             seconds = time.perf_counter() - start
             print(f"  {csv_path.name}: {rows:,} rows in {seconds:.1f} s")
+            loaded += 1
+            total_rows += rows
+    return loaded, skipped, total_rows
 
-    print("Done.")
+
+def main():
+    force = "--force" in sys.argv
+    loaded, skipped, rows = load_all(force=force)
+    print(f"Done. Loaded {loaded} file(s) ({rows:,} rows), skipped {skipped} unchanged.")
 
 
 if __name__ == "__main__":
