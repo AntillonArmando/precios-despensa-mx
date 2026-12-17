@@ -1,0 +1,324 @@
+fortnight,store_type,basket_item,median_price_mxn,prices,stores
+2026-01-Q1,Central de Abasto,Arroz,29.00,1,1
+2026-01-Q1,Central de Abasto,Atun,19.07,7,4
+2026-01-Q1,Central de Abasto,Cebolla,12.00,3,2
+2026-01-Q1,Central de Abasto,Jitomate,16.50,4,2
+2026-01-Q1,Central de Abasto,Leche Ultrapasteurizada,21.00,2,1
+2026-01-Q1,Central de Abasto,Pan de Caja,45.83,7,4
+2026-01-Q1,Central de Abasto,Papa,12.00,2,1
+2026-01-Q1,Central de Abasto,Platano,19.00,4,2
+2026-01-Q1,Central de Abasto,Tortilla de Maiz,19.00,2,1
+2026-01-Q1,Mercados,Arroz,38.00,1,1
+2026-01-Q1,Mercados,Atun,23.25,4,4
+2026-01-Q1,Mercados,Cebolla,20.00,16,11
+2026-01-Q1,Mercados,Jitomate,24.50,16,11
+2026-01-Q1,Mercados,Pan de Caja,49.00,6,6
+2026-01-Q1,Mercados,Papa,20.00,15,11
+2026-01-Q1,Mercados,Platano,20.00,16,11
+2026-01-Q1,Mercados,Tortilla de Maiz,22.00,10,8
+2026-01-Q1,Panaderías,Tortilla de Maiz,24.00,1,1
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Aceite,29.50,136,72
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Arroz,25.00,131,65
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Atun,24.00,104,63
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Azucar,25.50,228,72
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Carne Pollo,49.20,122,65
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Cebolla,37.90,162,87
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Frijol,33.00,107,57
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Huevo,57.50,502,91
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Jitomate,20.00,160,87
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,36.90,340,83
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Pan de Caja,54.00,171,91
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Papa,31.15,156,87
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Pasta para Sopa,13.00,116,76
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Platano,19.90,162,87
+2026-01-Q1,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,145,80
+2026-01-Q1,Tienda de Conveniencia,Arroz,38.90,1,1
+2026-01-Q1,Tienda de Conveniencia,Frijol,53.00,1,1
+2026-01-Q1,Tienda de Conveniencia,Leche Ultrapasteurizada,36.25,6,3
+2026-01-Q1,Tienda de Conveniencia,Pan de Caja,52.75,4,4
+2026-01-Q1,Tortillerías,Tortilla de Maiz,22.00,182,93
+2026-01-Q2,Central de Abasto,Atun,22.00,6,4
+2026-01-Q2,Central de Abasto,Cebolla,12.50,2,1
+2026-01-Q2,Central de Abasto,Jitomate,14.00,4,2
+2026-01-Q2,Central de Abasto,Leche Ultrapasteurizada,20.00,1,1
+2026-01-Q2,Central de Abasto,Pan de Caja,45.83,7,4
+2026-01-Q2,Central de Abasto,Papa,12.50,2,1
+2026-01-Q2,Central de Abasto,Platano,18.00,4,2
+2026-01-Q2,Central de Abasto,Tortilla de Maiz,19.00,2,1
+2026-01-Q2,Mercados,Atun,25.00,4,3
+2026-01-Q2,Mercados,Cebolla,20.00,15,9
+2026-01-Q2,Mercados,Jitomate,30.00,15,9
+2026-01-Q2,Mercados,Pan de Caja,51.00,3,2
+2026-01-Q2,Mercados,Papa,21.00,16,9
+2026-01-Q2,Mercados,Platano,25.00,13,8
+2026-01-Q2,Mercados,Tortilla de Maiz,22.00,9,5
+2026-01-Q2,Panaderías,Tortilla de Maiz,24.00,1,1
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Aceite,29.50,159,75
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Arroz,26.20,200,77
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Atun,19.00,156,80
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Azucar,26.00,257,77
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Carne Pollo,47.00,164,66
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Cebolla,29.90,198,91
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Frijol,33.50,187,75
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Huevo,57.90,689,97
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Jitomate,20.00,196,92
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,36.90,491,97
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Pan de Caja,54.00,208,97
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Papa,32.90,195,91
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Pasta para Sopa,12.50,165,88
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Platano,25.50,198,91
+2026-01-Q2,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,183,83
+2026-01-Q2,Tienda de Conveniencia,Arroz,38.90,6,3
+2026-01-Q2,Tienda de Conveniencia,Atun,33.00,4,2
+2026-01-Q2,Tienda de Conveniencia,Azucar,22.50,2,1
+2026-01-Q2,Tienda de Conveniencia,Frijol,53.00,2,1
+2026-01-Q2,Tienda de Conveniencia,Leche Ultrapasteurizada,37.00,16,7
+2026-01-Q2,Tienda de Conveniencia,Pan de Caja,51.50,8,5
+2026-01-Q2,Tortillerías,Tortilla de Maiz,22.00,176,87
+2026-02-Q2,Central de Abasto,Arroz,18.20,1,1
+2026-02-Q2,Central de Abasto,Atun,22.50,7,4
+2026-02-Q2,Central de Abasto,Cebolla,12.00,2,1
+2026-02-Q2,Central de Abasto,Jitomate,23.00,4,2
+2026-02-Q2,Central de Abasto,Leche Ultrapasteurizada,20.00,2,1
+2026-02-Q2,Central de Abasto,Pan de Caja,45.83,8,4
+2026-02-Q2,Central de Abasto,Papa,23.50,2,1
+2026-02-Q2,Central de Abasto,Platano,23.50,4,2
+2026-02-Q2,Central de Abasto,Tortilla de Maiz,19.00,2,1
+2026-02-Q2,Mercados,Arroz,36.00,1,1
+2026-02-Q2,Mercados,Atun,24.50,2,2
+2026-02-Q2,Mercados,Cebolla,20.00,11,9
+2026-02-Q2,Mercados,Jitomate,40.00,10,8
+2026-02-Q2,Mercados,Pan de Caja,47.50,2,2
+2026-02-Q2,Mercados,Papa,29.00,10,9
+2026-02-Q2,Mercados,Platano,26.00,11,9
+2026-02-Q2,Mercados,Tortilla de Maiz,22.00,1,1
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Aceite,29.90,147,75
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Arroz,26.20,161,70
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Atun,18.80,131,72
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Azucar,25.90,251,76
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Carne Pollo,44.00,144,69
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Cebolla,25.00,174,91
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Frijol,32.50,157,70
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Huevo,54.00,603,96
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Jitomate,24.90,156,90
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,36.90,404,94
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Pan de Caja,54.00,186,96
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Papa,38.40,164,91
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Pasta para Sopa,10.65,149,85
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Platano,25.90,173,91
+2026-02-Q2,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,159,83
+2026-02-Q2,Tienda de Conveniencia,Arroz,38.90,3,3
+2026-02-Q2,Tienda de Conveniencia,Azucar,22.00,2,1
+2026-02-Q2,Tienda de Conveniencia,Leche Ultrapasteurizada,38.00,11,6
+2026-02-Q2,Tienda de Conveniencia,Pan de Caja,51.50,4,4
+2026-02-Q2,Tortillerías,Tortilla de Maiz,22.00,169,93
+2026-05-Q1,Central de Abasto,Arroz,17.00,2,1
+2026-05-Q1,Central de Abasto,Atun,22.50,7,4
+2026-05-Q1,Central de Abasto,Cebolla,11.00,2,1
+2026-05-Q1,Central de Abasto,Jitomate,40.50,4,2
+2026-05-Q1,Central de Abasto,Leche Ultrapasteurizada,22.50,4,1
+2026-05-Q1,Central de Abasto,Pan de Caja,47.22,8,4
+2026-05-Q1,Central de Abasto,Papa,30.00,3,2
+2026-05-Q1,Central de Abasto,Platano,20.00,3,2
+2026-05-Q1,Central de Abasto,Tortilla de Maiz,20.00,2,1
+2026-05-Q1,Mercados,Arroz,38.00,1,1
+2026-05-Q1,Mercados,Atun,23.00,3,3
+2026-05-Q1,Mercados,Cebolla,18.00,8,6
+2026-05-Q1,Mercados,Jitomate,50.00,9,7
+2026-05-Q1,Mercados,Papa,40.00,9,7
+2026-05-Q1,Mercados,Platano,24.00,8,6
+2026-05-Q1,Mercados,Tortilla de Maiz,24.00,1,1
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Aceite,29.90,132,71
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Arroz,26.20,149,72
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Atun,19.00,115,67
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Azucar,25.90,212,71
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Carne Pollo,38.90,108,60
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Cebolla,24.80,158,86
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Frijol,29.00,135,61
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Huevo,45.90,481,89
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Jitomate,55.00,124,73
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,35.00,344,91
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Pan de Caja,53.90,172,91
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Papa,35.90,134,81
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Pasta para Sopa,12.50,123,74
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Platano,24.00,149,84
+2026-05-Q1,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,131,75
+2026-05-Q1,Tienda de Conveniencia,Atun,34.00,2,2
+2026-05-Q1,Tienda de Conveniencia,Leche Ultrapasteurizada,44.00,4,3
+2026-05-Q1,Tienda de Conveniencia,Pan de Caja,51.50,1,1
+2026-05-Q1,Tortillerías,Tortilla de Maiz,22.00,142,85
+2026-05-Q2,Central de Abasto,Arroz,17.00,2,1
+2026-05-Q2,Central de Abasto,Atun,22.50,6,3
+2026-05-Q2,Central de Abasto,Cebolla,8.00,4,2
+2026-05-Q2,Central de Abasto,Jitomate,25.00,4,2
+2026-05-Q2,Central de Abasto,Leche Ultrapasteurizada,22.10,4,1
+2026-05-Q2,Central de Abasto,Pan de Caja,47.37,8,4
+2026-05-Q2,Central de Abasto,Papa,30.00,2,1
+2026-05-Q2,Central de Abasto,Platano,15.00,3,2
+2026-05-Q2,Central de Abasto,Tortilla de Maiz,20.00,2,1
+2026-05-Q2,Mercados,Atun,20.00,1,1
+2026-05-Q2,Mercados,Cebolla,16.00,5,3
+2026-05-Q2,Mercados,Jitomate,50.00,5,3
+2026-05-Q2,Mercados,Papa,38.00,5,3
+2026-05-Q2,Mercados,Platano,25.00,4,3
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Aceite,30.00,111,71
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Arroz,24.49,118,65
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Atun,19.00,99,66
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Azucar,26.00,181,64
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Carne Pollo,39.00,106,57
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Cebolla,25.00,126,80
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Frijol,29.90,108,57
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Huevo,44.00,431,83
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Jitomate,49.00,119,73
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,35.00,303,85
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Pan de Caja,55.00,133,86
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Papa,43.40,122,81
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Pasta para Sopa,12.50,107,72
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Platano,22.00,127,81
+2026-05-Q2,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,121,73
+2026-05-Q2,Tienda de Conveniencia,Arroz,38.90,3,2
+2026-05-Q2,Tienda de Conveniencia,Atun,34.00,3,2
+2026-05-Q2,Tienda de Conveniencia,Leche Ultrapasteurizada,38.00,11,5
+2026-05-Q2,Tienda de Conveniencia,Pan de Caja,50.50,5,4
+2026-05-Q2,Tortillerías,Tortilla de Maiz,22.00,136,71
+2026-06-Q1,Central de Abasto,Arroz,16.45,2,1
+2026-06-Q1,Central de Abasto,Atun,22.50,6,3
+2026-06-Q1,Central de Abasto,Cebolla,9.50,4,2
+2026-06-Q1,Central de Abasto,Jitomate,17.00,4,2
+2026-06-Q1,Central de Abasto,Leche Ultrapasteurizada,24.20,5,1
+2026-06-Q1,Central de Abasto,Pan de Caja,45.83,8,4
+2026-06-Q1,Central de Abasto,Papa,23.00,2,1
+2026-06-Q1,Central de Abasto,Platano,15.00,4,2
+2026-06-Q1,Central de Abasto,Tortilla de Maiz,20.00,2,1
+2026-06-Q1,Mercados,Atun,25.00,7,7
+2026-06-Q1,Mercados,Cebolla,20.00,10,7
+2026-06-Q1,Mercados,Jitomate,40.00,9,6
+2026-06-Q1,Mercados,Pan de Caja,49.00,1,1
+2026-06-Q1,Mercados,Papa,46.50,10,7
+2026-06-Q1,Mercados,Platano,22.00,10,7
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Aceite,29.90,151,74
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Arroz,18.00,221,85
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Atun,20.97,140,72
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Azucar,26.00,250,75
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Carne Pollo,37.00,154,76
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Cebolla,25.00,175,90
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Frijol,29.90,167,65
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Huevo,42.00,576,94
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Jitomate,29.90,180,91
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,35.00,420,94
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Pan de Caja,54.90,184,92
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Papa,45.90,171,88
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Pasta para Sopa,12.50,160,88
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Platano,21.00,181,91
+2026-06-Q1,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.98,162,82
+2026-06-Q1,Tienda de Conveniencia,Arroz,38.00,1,1
+2026-06-Q1,Tienda de Conveniencia,Atun,34.00,3,2
+2026-06-Q1,Tienda de Conveniencia,Leche Ultrapasteurizada,37.50,13,5
+2026-06-Q1,Tienda de Conveniencia,Pan de Caja,49.00,3,3
+2026-06-Q1,Tortillerías,Tortilla de Maiz,22.00,172,82
+2026-06-Q2,Central de Abasto,Arroz,15.90,2,1
+2026-06-Q2,Central de Abasto,Atun,22.50,7,4
+2026-06-Q2,Central de Abasto,Cebolla,13.00,4,2
+2026-06-Q2,Central de Abasto,Jitomate,11.50,4,2
+2026-06-Q2,Central de Abasto,Leche Ultrapasteurizada,24.35,6,1
+2026-06-Q2,Central de Abasto,Pan de Caja,46.08,7,4
+2026-06-Q2,Central de Abasto,Papa,22.00,2,1
+2026-06-Q2,Central de Abasto,Platano,15.00,4,2
+2026-06-Q2,Central de Abasto,Tortilla de Maiz,20.00,2,1
+2026-06-Q2,Mercados,Atun,25.00,2,1
+2026-06-Q2,Mercados,Cebolla,22.00,5,3
+2026-06-Q2,Mercados,Jitomate,30.00,5,3
+2026-06-Q2,Mercados,Pan de Caja,49.00,1,1
+2026-06-Q2,Mercados,Papa,50.00,5,3
+2026-06-Q2,Mercados,Platano,24.00,5,3
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Aceite,29.90,127,72
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Arroz,18.00,185,83
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Atun,20.50,119,69
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Azucar,26.00,204,69
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Carne Pollo,36.00,108,59
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Cebolla,25.95,144,83
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Frijol,29.50,141,70
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Huevo,41.00,532,88
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Jitomate,25.80,150,85
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,36.00,341,88
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Pan de Caja,55.00,151,88
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Papa,46.90,141,80
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Pasta para Sopa,11.00,128,81
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Platano,20.00,149,85
+2026-06-Q2,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,133,77
+2026-06-Q2,Tienda de Conveniencia,Arroz,38.90,2,2
+2026-06-Q2,Tienda de Conveniencia,Atun,34.00,2,2
+2026-06-Q2,Tienda de Conveniencia,Leche Ultrapasteurizada,37.50,8,6
+2026-06-Q2,Tienda de Conveniencia,Pan de Caja,50.50,3,3
+2026-06-Q2,Tortillerías,Tortilla de Maiz,22.00,166,88
+2026-07-Q1,Central de Abasto,Arroz,15.90,3,1
+2026-07-Q1,Central de Abasto,Atun,22.50,7,3
+2026-07-Q1,Central de Abasto,Cebolla,12.00,6,2
+2026-07-Q1,Central de Abasto,Jitomate,9.00,6,2
+2026-07-Q1,Central de Abasto,Leche Ultrapasteurizada,24.50,9,1
+2026-07-Q1,Central de Abasto,Pan de Caja,46.08,12,4
+2026-07-Q1,Central de Abasto,Papa,20.00,3,1
+2026-07-Q1,Central de Abasto,Platano,15.00,6,2
+2026-07-Q1,Central de Abasto,Tortilla de Maiz,20.00,3,1
+2026-07-Q1,Mercados,Atun,24.25,6,4
+2026-07-Q1,Mercados,Cebolla,21.00,10,7
+2026-07-Q1,Mercados,Jitomate,22.50,10,7
+2026-07-Q1,Mercados,Pan de Caja,50.00,1,1
+2026-07-Q1,Mercados,Papa,45.00,9,7
+2026-07-Q1,Mercados,Platano,22.00,11,8
+2026-07-Q1,Mercados,Tortilla de Maiz,24.00,1,1
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Aceite,29.90,133,72
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Arroz,18.50,182,80
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Atun,23.90,136,76
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Azucar,25.00,209,71
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Carne Pollo,36.00,132,67
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Cebolla,37.90,149,87
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Frijol,31.90,190,75
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Huevo,41.00,596,90
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Jitomate,21.00,148,86
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,36.90,366,91
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Pan de Caja,54.00,165,91
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Papa,49.90,141,82
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Pasta para Sopa,12.50,140,80
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Platano,19.90,147,87
+2026-07-Q1,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,137,77
+2026-07-Q1,Tienda de Conveniencia,Arroz,38.90,1,1
+2026-07-Q1,Tienda de Conveniencia,Atun,34.00,1,1
+2026-07-Q1,Tienda de Conveniencia,Leche Ultrapasteurizada,38.00,9,6
+2026-07-Q1,Tienda de Conveniencia,Pan de Caja,50.50,5,5
+2026-07-Q1,Tortillerías,Tortilla de Maiz,22.00,154,82
+2026-07-Q2,Central de Abasto,Arroz,15.90,2,1
+2026-07-Q2,Central de Abasto,Atun,17.70,6,4
+2026-07-Q2,Central de Abasto,Cebolla,21.50,4,2
+2026-07-Q2,Central de Abasto,Jitomate,11.50,4,2
+2026-07-Q2,Central de Abasto,Leche Ultrapasteurizada,25.03,6,1
+2026-07-Q2,Central de Abasto,Pan de Caja,46.08,8,4
+2026-07-Q2,Central de Abasto,Papa,17.50,2,1
+2026-07-Q2,Central de Abasto,Platano,15.00,4,2
+2026-07-Q2,Central de Abasto,Tortilla de Maiz,20.00,2,1
+2026-07-Q2,Mercados,Atun,24.50,4,4
+2026-07-Q2,Mercados,Cebolla,28.00,9,8
+2026-07-Q2,Mercados,Jitomate,25.00,9,8
+2026-07-Q2,Mercados,Papa,45.00,9,7
+2026-07-Q2,Mercados,Platano,24.00,9,8
+2026-07-Q2,Mercados,Tortilla de Maiz,24.00,1,1
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Aceite,29.90,159,70
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Arroz,20.90,215,82
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Atun,25.00,156,72
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Azucar,25.00,241,69
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Carne Pollo,36.00,159,73
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Cebolla,38.45,184,85
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Frijol,35.00,229,76
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Huevo,41.00,649,87
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Jitomate,16.00,191,86
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Leche Ultrapasteurizada,35.90,429,87
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Pan de Caja,54.00,188,88
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Papa,52.00,182,84
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Pasta para Sopa,12.50,163,81
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Platano,23.90,187,85
+2026-07-Q2,Supermercado / Tienda de Autoservicio,Tortilla de Maiz,13.90,147,70
+2026-07-Q2,Tienda de Conveniencia,Arroz,38.90,2,2
+2026-07-Q2,Tienda de Conveniencia,Atun,34.00,2,2
+2026-07-Q2,Tienda de Conveniencia,Leche Ultrapasteurizada,37.50,11,4
+2026-07-Q2,Tienda de Conveniencia,Pan de Caja,50.50,7,5
+2026-07-Q2,Tortillerías,Tortilla de Maiz,22.00,182,76

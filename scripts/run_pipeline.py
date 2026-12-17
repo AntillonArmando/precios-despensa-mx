@@ -2,6 +2,7 @@
 Run the whole pipeline with one command, with quality gates between layers.
 
     raw (incremental load)  ->  clean  ->  [clean gates]  ->  analytics  ->  [analytics gates]
+        ->  serving  ->  [serving gates]  ->  export serving/*.csv
 
 A quality gate is a check with a PASS/FAIL result. If any gate of a stage
 fails, the pipeline stops there and exits with an error, so a bad clean layer
@@ -19,6 +20,7 @@ from pathlib import Path
 import psycopg
 
 # load_raw.py lives in the same folder: reuse its loader and settings.
+from export_serving import export_all
 from load_raw import DB_SETTINGS, load_all
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -131,6 +133,34 @@ ANALYTICS_GATES = [
 ]
 
 
+SERVING_GATES = [
+    (
+        f"Every published fortnight has all {BASKET_ITEMS} items",
+        f"SELECT count(*) FROM serving.basket_total WHERE items <> {BASKET_ITEMS}",
+        lambda r: r[0] == 0,
+        "0 incomplete fortnights",
+    ),
+    (
+        "Serving basket matches analytics (fortnights with data)",
+        """
+        SELECT (SELECT count(*) FROM serving.basket_total)
+             - (SELECT count(*) FROM serving.fortnights WHERE has_data = 1)
+        """,
+        lambda r: r[0] == 0,
+        "difference = 0",
+    ),
+    (
+        "At least one chain ranked in every published fortnight",
+        """
+        SELECT count(*) FROM serving.basket_total AS t
+        WHERE NOT EXISTS (SELECT 1 FROM serving.chain_basket AS c WHERE c.fortnight = t.fortnight)
+        """,
+        lambda r: r[0] == 0,
+        "0 fortnights without a ranking",
+    ),
+]
+
+
 # --- Steps ------------------------------------------------------------------
 
 def run_sql_file(conn, filename):
@@ -204,6 +234,19 @@ def main():
         if not run_gates(conn, "analytics", ANALYTICS_GATES):
             print("\nPIPELINE FAILED: an analytics gate failed. Review before using the results.")
             sys.exit(1)
+
+        t = step("5. Serving: tables for dashboards")
+        run_sql_file(conn, "06_create_serving.sql")
+        done(t)
+
+        if not run_gates(conn, "serving", SERVING_GATES):
+            print("\nPIPELINE FAILED: a serving gate failed. Files in serving/ were NOT updated.")
+            sys.exit(1)
+
+        t = step("6. Serving: export CSV files to serving/")
+        for name, rows in export_all(conn):
+            print(f"  {name}: {rows:,} rows")
+        done(t)
 
     minutes = (time.perf_counter() - pipeline_start) / 60
     print(f"\nPIPELINE OK in {minutes:.1f} min. Every gate passed.")

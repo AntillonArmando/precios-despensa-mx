@@ -2,7 +2,8 @@
 Grocery price pipeline as an Airflow DAG.
 
     create_raw_schema -> load_raw -> build_clean -> check_clean
-                                  -> build_analytics -> check_analytics
+        -> build_analytics -> check_analytics
+        -> build_serving -> check_serving -> export_serving
 
 Same steps as scripts/run_pipeline.py, one task each, so a failure shows
 exactly which step broke and a rerun can start from that step.
@@ -44,9 +45,9 @@ def _run_sql(filename):
 
 
 def _check(stage):
-    from run_pipeline import ANALYTICS_GATES, CLEAN_GATES, run_gates
+    from run_pipeline import ANALYTICS_GATES, CLEAN_GATES, SERVING_GATES, run_gates
 
-    gates = CLEAN_GATES if stage == "clean" else ANALYTICS_GATES
+    gates = {"clean": CLEAN_GATES, "analytics": ANALYTICS_GATES, "serving": SERVING_GATES}[stage]
     with _connect() as conn:
         if not run_gates(conn, stage, gates):
             # Data problems do not fix themselves: fail without retrying.
@@ -101,6 +102,22 @@ def despensa_pipeline():
     def check_analytics():
         _check("analytics")
 
+    @task
+    def build_serving():
+        _run_sql("06_create_serving.sql")
+
+    @task(retries=0)
+    def check_serving():
+        _check("serving")
+
+    @task
+    def export_serving():
+        from export_serving import export_all
+
+        with _connect() as conn:
+            for name, rows in export_all(conn):
+                print(f"{name}: {rows:,} rows")
+
     (
         create_raw_schema()
         >> load_raw()
@@ -108,6 +125,9 @@ def despensa_pipeline():
         >> check_clean()
         >> build_analytics()
         >> check_analytics()
+        >> build_serving()
+        >> check_serving()
+        >> export_serving()
     )
 
 

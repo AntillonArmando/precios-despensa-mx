@@ -37,6 +37,7 @@ x-airflow-common: &airflow-common
     - ./scripts:/opt/airflow/project/scripts
     - ./sql:/opt/airflow/project/sql
     - ./data:/opt/airflow/project/data
+    - ./serving:/opt/airflow/project/serving
   depends_on:
     postgres:
       condition: service_healthy
