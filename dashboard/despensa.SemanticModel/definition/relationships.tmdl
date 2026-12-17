@@ -1,0 +1,30 @@
+relationship bb7575ff-2f11-48f2-841c-cad24808d4dc
+	fromColumn: basket_total.fortnight
+	toColumn: fortnights.fortnight
+
+relationship 6a18e246-e260-493b-ad33-6200b2879699
+	fromColumn: basket_item_prices.fortnight
+	toColumn: fortnights.fortnight
+
+relationship 329c0eb5-9f05-48e3-9ff9-56c1e1dac56d
+	fromColumn: chain_basket.fortnight
+	toColumn: fortnights.fortnight
+
+relationship c72995c1-3cee-4244-af55-fd93eb6807da
+	fromColumn: store_type_item_prices.fortnight
+	toColumn: fortnights.fortnight
+
+relationship 896cae05-4424-41ba-add1-72d5a4a79a9a
+	fromColumn: store_type_basket.fortnight
+	toColumn: fortnights.fortnight
+
+relationship f28c5040-10b7-4074-b7ed-6ffead1c6436
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fortnights.period_start
+	toColumn: LocalDateTable_f1598424-c5fb-4c10-bc80-36cdcbf00c93.Date
+
+relationship fb227ceb-83a5-4a10-bc7e-9fe16fb03787
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fortnights.period_end
+	toColumn: LocalDateTable_6a9ba2ea-2db2-43b2-a58f-3bf77db9cf28.Date
+

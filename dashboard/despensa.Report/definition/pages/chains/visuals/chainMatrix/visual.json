@@ -1,0 +1,122 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "chainMatrix",
+  "position": {
+    "x": 20,
+    "y": 365,
+    "z": 3000,
+    "height": 335,
+    "width": 1240,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "chain_basket"
+                    }
+                  },
+                  "Property": "chain"
+                }
+              },
+              "queryRef": "chain_basket.chain",
+              "nativeQueryRef": "chain",
+              "active": true,
+              "displayName": "Chain"
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fortnights"
+                    }
+                  },
+                  "Property": "fortnight"
+                }
+              },
+              "queryRef": "fortnights.fortnight",
+              "nativeQueryRef": "fortnight",
+              "active": true,
+              "displayName": "Fortnight"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "chain_basket"
+                    }
+                  },
+                  "Property": "Chain basket"
+                }
+              },
+              "queryRef": "chain_basket.Chain basket",
+              "nativeQueryRef": "Chain basket"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Full basket by chain and fortnight (MXN)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

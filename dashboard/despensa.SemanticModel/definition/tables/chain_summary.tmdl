@@ -1,0 +1,75 @@
+table chain_summary
+	lineageTag: 90bf6ecb-5abb-4ce5-915f-445aff49078d
+
+	measure 'Times cheapest' = SUM(chain_summary[times_cheapest])
+		formatString: 0
+		lineageTag: 002e7005-34b4-4953-b5df-943a21b5e887
+
+	measure 'Fortnights ranked' = SUM(chain_summary[fortnights_ranked])
+		formatString: 0
+		lineageTag: 6ddd9029-d02a-4a9c-b576-f54ea6c8cb2b
+
+	measure 'Average rank' = AVERAGE(chain_summary[avg_rank])
+		formatString: 0.0
+		lineageTag: 6abf130a-6c54-4a5a-9827-fcd1bfeae2e0
+
+	measure 'Average basket' = AVERAGE(chain_summary[avg_basket_mxn])
+		formatString: \$#,0.00
+		lineageTag: 5a29d74c-70ed-4331-b22c-6818ab1a3ccf
+
+	column chain
+		dataType: string
+		lineageTag: 2ec91f35-08e4-4332-b6bf-6f3261a4ddf5
+		summarizeBy: none
+		sourceColumn: chain
+
+		annotation SummarizationSetBy = User
+
+	column fortnights_ranked
+		dataType: int64
+		formatString: 0
+		lineageTag: 4fb4c2df-391d-4cdf-8b6c-4536dc861a99
+		summarizeBy: none
+		sourceColumn: fortnights_ranked
+
+		annotation SummarizationSetBy = User
+
+	column times_cheapest
+		dataType: int64
+		formatString: 0
+		lineageTag: f3b9054c-f6d9-4678-98f0-0408f67fced8
+		summarizeBy: none
+		sourceColumn: times_cheapest
+
+		annotation SummarizationSetBy = User
+
+	column avg_rank
+		dataType: double
+		formatString: 0.0
+		lineageTag: 48f45e4e-aa8f-40c5-adee-0e540ad0a77a
+		summarizeBy: none
+		sourceColumn: avg_rank
+
+		annotation SummarizationSetBy = User
+
+	column avg_basket_mxn
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 7e79ca0a-0d8a-4a9b-a319-754b4cee022c
+		summarizeBy: none
+		sourceColumn: avg_basket_mxn
+
+		annotation SummarizationSetBy = User
+
+	partition chain_summary = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "chain_summary.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"chain", type text}, {"fortnights_ranked", Int64.Type}, {"times_cheapest", Int64.Type}, {"avg_rank", type number}, {"avg_basket_mxn", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

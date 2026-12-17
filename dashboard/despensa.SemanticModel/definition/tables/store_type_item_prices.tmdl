@@ -1,0 +1,74 @@
+table store_type_item_prices
+	lineageTag: 4d981757-bf24-491e-8192-dc21256a61e9
+
+	measure 'Store type price' = AVERAGE(store_type_item_prices[median_price_mxn])
+		formatString: \$#,0.00
+		lineageTag: ffe3b9a9-d89c-4ee5-814a-5765f5f01527
+
+	measure 'Stores sampled' = AVERAGE(store_type_item_prices[stores])
+		formatString: 0
+		lineageTag: 5fbef4a9-b0c4-4c27-a8fb-89fa9f47fdce
+
+	column fortnight
+		dataType: string
+		lineageTag: e5189927-e845-42bf-95c5-2ac0d27488fe
+		summarizeBy: none
+		sourceColumn: fortnight
+
+		annotation SummarizationSetBy = User
+
+	column store_type
+		dataType: string
+		lineageTag: 347afe2a-6ea9-4ccf-8105-2c61e1d9a2f8
+		summarizeBy: none
+		sourceColumn: store_type
+
+		annotation SummarizationSetBy = User
+
+	column basket_item
+		dataType: string
+		lineageTag: acb2fc1c-8a16-413c-8e99-04cd1faac0c3
+		summarizeBy: none
+		sourceColumn: basket_item
+
+		annotation SummarizationSetBy = User
+
+	column median_price_mxn
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 3c4205d8-0dde-40ab-b3b6-ffbfcb5adcd1
+		summarizeBy: none
+		sourceColumn: median_price_mxn
+
+		annotation SummarizationSetBy = User
+
+	column prices
+		dataType: int64
+		formatString: #,0
+		lineageTag: 194b9570-ea27-4325-a1b0-8820a46548e4
+		summarizeBy: none
+		sourceColumn: prices
+
+		annotation SummarizationSetBy = User
+
+	column stores
+		dataType: int64
+		formatString: #,0
+		lineageTag: b2b12637-2e7b-4c42-96ee-06a28fb19fad
+		summarizeBy: none
+		sourceColumn: stores
+
+		annotation SummarizationSetBy = User
+
+	partition store_type_item_prices = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "store_type_item_prices.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"fortnight", type text}, {"store_type", type text}, {"basket_item", type text}, {"median_price_mxn", type number}, {"prices", Int64.Type}, {"stores", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,62 @@
+table chain_basket
+	lineageTag: 2d70479e-7906-4049-8c4a-697eb9955603
+
+	measure 'Chain basket' = AVERAGE(chain_basket[basket_total_mxn])
+		formatString: \$#,0.00
+		lineageTag: ae9852d8-b25b-40f7-9d35-051dad125258
+
+	column fortnight
+		dataType: string
+		lineageTag: 2b363c00-364d-41f3-8855-ad1cfa558063
+		summarizeBy: none
+		sourceColumn: fortnight
+
+		annotation SummarizationSetBy = User
+
+	column chain
+		dataType: string
+		lineageTag: c0d536b0-3730-45e4-9be5-5e0ba645f5ff
+		summarizeBy: none
+		sourceColumn: chain
+
+		annotation SummarizationSetBy = User
+
+	column basket_total_mxn
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 4e74b110-c284-4874-a695-ea67aa7c49e2
+		summarizeBy: none
+		sourceColumn: basket_total_mxn
+
+		annotation SummarizationSetBy = User
+
+	column rank_in_fortnight
+		dataType: int64
+		formatString: 0
+		lineageTag: 5d153157-140a-4178-a61a-b9c7db6a29b7
+		summarizeBy: none
+		sourceColumn: rank_in_fortnight
+
+		annotation SummarizationSetBy = User
+
+	column chains_ranked
+		dataType: int64
+		formatString: 0
+		lineageTag: 0fb7278d-a6f1-450c-a82d-aa883e016709
+		summarizeBy: none
+		sourceColumn: chains_ranked
+
+		annotation SummarizationSetBy = User
+
+	partition chain_basket = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "chain_basket.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"fortnight", type text}, {"chain", type text}, {"basket_total_mxn", type number}, {"rank_in_fortnight", Int64.Type}, {"chains_ranked", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

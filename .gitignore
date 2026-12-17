@@ -19,3 +19,8 @@ CLAUDE.local.md
 
 # Logs de Airflow
 logs/
+
+# Power BI: local caches and settings (not source code)
+dashboard/**/.pbi/localSettings.json
+dashboard/**/.pbi/cache.abf
+dashboard/*.pbix

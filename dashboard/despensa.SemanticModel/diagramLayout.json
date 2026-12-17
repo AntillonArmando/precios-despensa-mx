@@ -1,0 +1,126 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 50,
+            "y": 275.60487237628354
+          },
+          "nodeIndex": "basket_item_prices",
+          "nodeLineageTag": "c41e343d-c2e9-45b8-adc2-2d9b19ed5270",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 623.6077153737732,
+            "y": 41.644500338361922
+          },
+          "nodeIndex": "basket_total",
+          "nodeLineageTag": "cec2b410-cfdd-43fa-ba89-3bb9a0bc8591",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 291.88615966768759,
+            "y": 628.93994672542544
+          },
+          "nodeIndex": "chain_basket",
+          "nodeLineageTag": "2d70479e-7906-4049-8c4a-697eb9955603",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 857.6077153737732,
+            "y": 303.46997336271261
+          },
+          "nodeIndex": "chain_summary",
+          "nodeLineageTag": "90bf6ecb-5abb-4ce5-915f-445aff49078d",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1141.6077153737733,
+            "y": 327.46997336271261
+          },
+          "nodeIndex": "dataset_info",
+          "nodeLineageTag": "32bbf38c-e905-48c9-a794-5b4eb888e00d",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 336.5634475302702,
+            "y": 294.758427975195
+          },
+          "nodeIndex": "fortnights",
+          "nodeLineageTag": "20b1b2df-7cb9-4173-aac5-29e58ccae191",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 595.92699461764983,
+            "y": 545.81035217240378
+          },
+          "nodeIndex": "store_type_basket",
+          "nodeLineageTag": "e13961b7-fe7e-4df3-8a41-614bf6105204",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 308.85015901730253,
+            "y": -50
+          },
+          "nodeIndex": "store_type_item_prices",
+          "nodeLineageTag": "4d981757-bf24-491e-8192-dc21256a61e9",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas las tablas",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas las tablas",
+  "defaultDiagram": "Todas las tablas"
+}

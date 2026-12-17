@@ -1,0 +1,49 @@
+table store_type_basket
+	lineageTag: e13961b7-fe7e-4df3-8a41-614bf6105204
+
+	column fortnight
+		dataType: string
+		lineageTag: 57f6c54d-5005-420a-8608-db90ba98b7de
+		summarizeBy: none
+		sourceColumn: fortnight
+
+		annotation SummarizationSetBy = User
+
+	column store_type
+		dataType: string
+		lineageTag: dd81fada-2f25-4531-980e-6fcc2c88e633
+		summarizeBy: none
+		sourceColumn: store_type
+
+		annotation SummarizationSetBy = User
+
+	column basket_total_mxn
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 3c70cca5-0397-4233-8b7c-46ba53440b39
+		summarizeBy: none
+		sourceColumn: basket_total_mxn
+
+		annotation SummarizationSetBy = User
+
+	column store_item_pairs
+		dataType: int64
+		formatString: #,0
+		lineageTag: 241864d3-36d0-43e9-ab0a-5a7054936034
+		summarizeBy: none
+		sourceColumn: store_item_pairs
+
+		annotation SummarizationSetBy = User
+
+	partition store_type_basket = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "store_type_basket.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"fortnight", type text}, {"store_type", type text}, {"basket_total_mxn", type number}, {"store_item_pairs", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

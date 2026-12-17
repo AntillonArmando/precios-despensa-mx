@@ -1,0 +1,184 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "itemTable",
+  "position": {
+    "x": 335,
+    "y": 365,
+    "z": 3000,
+    "height": 335,
+    "width": 925,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "basket_item_prices"
+                    }
+                  },
+                  "Property": "basket_item"
+                }
+              },
+              "queryRef": "basket_item_prices.basket_item",
+              "nativeQueryRef": "basket_item",
+              "displayName": "Product"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "basket_item_prices"
+                    }
+                  },
+                  "Property": "First price"
+                }
+              },
+              "queryRef": "basket_item_prices.First price",
+              "nativeQueryRef": "First price"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "basket_item_prices"
+                    }
+                  },
+                  "Property": "Last price"
+                }
+              },
+              "queryRef": "basket_item_prices.Last price",
+              "nativeQueryRef": "Last price"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "basket_item_prices"
+                    }
+                  },
+                  "Property": "Price change"
+                }
+              },
+              "queryRef": "basket_item_prices.Price change",
+              "nativeQueryRef": "Price change"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "basket_item_prices"
+                    }
+                  },
+                  "Property": "Year low"
+                }
+              },
+              "queryRef": "basket_item_prices.Year low",
+              "nativeQueryRef": "Year low"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "basket_item_prices"
+                    }
+                  },
+                  "Property": "Year high"
+                }
+              },
+              "queryRef": "basket_item_prices.Year high",
+              "nativeQueryRef": "Year high"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "basket_item_prices"
+                  }
+                },
+                "Property": "Price change"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Every product: first vs latest fortnight'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Fresh food drives the basket; packaged goods barely move.'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

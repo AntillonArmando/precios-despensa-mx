@@ -1,0 +1,83 @@
+table basket_total
+	lineageTag: cec2b410-cfdd-43fa-ba89-3bb9a0bc8591
+
+	measure 'Basket total' = SUM(basket_total[basket_total_mxn])
+		formatString: \$#,0.00
+		lineageTag: 6c5d4a60-458e-4377-b6c0-964657a74a30
+
+	measure 'First basket' =
+			VAR FirstF = CALCULATE(MIN(basket_total[fortnight]), REMOVEFILTERS())
+			RETURN CALCULATE(SUM(basket_total[basket_total_mxn]), REMOVEFILTERS(), basket_total[fortnight] = FirstF)
+		formatString: \$#,0.00
+		lineageTag: d80e8b6d-e33f-49b5-b143-a1ab55814012
+
+	measure 'Latest basket' =
+			VAR LastF = CALCULATE(MAX(basket_total[fortnight]), REMOVEFILTERS())
+			RETURN CALCULATE(SUM(basket_total[basket_total_mxn]), REMOVEFILTERS(), basket_total[fortnight] = LastF)
+		formatString: \$#,0.00
+		lineageTag: 22e77691-3f9f-4917-b3b3-9404dd88e17b
+
+	measure 'Change since first' = DIVIDE([Latest basket], [First basket]) - 1
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: d17b8c9c-fa9c-4445-a553-32d0044a8062
+
+	measure 'Lowest basket' = CALCULATE(MIN(basket_total[basket_total_mxn]), REMOVEFILTERS())
+		formatString: \$#,0.00
+		lineageTag: e76d742f-668c-4bf5-8a7b-a02e64ac1079
+
+	column fortnight
+		dataType: string
+		lineageTag: 23b2726c-64f9-4502-b8aa-7cc99bfc16ca
+		summarizeBy: none
+		sourceColumn: fortnight
+
+		annotation SummarizationSetBy = User
+
+	column items
+		dataType: int64
+		formatString: 0
+		lineageTag: 01e9d8b1-a6b1-4534-b9b4-b5471a320bf9
+		summarizeBy: none
+		sourceColumn: items
+
+		annotation SummarizationSetBy = User
+
+	column basket_total_mxn
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: e9142aeb-4dcc-49a8-889d-7a91b2e65a9c
+		summarizeBy: none
+		sourceColumn: basket_total_mxn
+
+		annotation SummarizationSetBy = User
+
+	column change_vs_first_mxn
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 6d0b6377-163a-4c11-adf8-ecb71bd42fb3
+		summarizeBy: none
+		sourceColumn: change_vs_first_mxn
+
+		annotation SummarizationSetBy = User
+
+	column change_vs_first_pct
+		dataType: double
+		formatString: 0.0
+		lineageTag: 0d374d5a-9a21-4418-a119-b842a2bbee4c
+		summarizeBy: none
+		sourceColumn: change_vs_first_pct
+
+		annotation SummarizationSetBy = User
+
+	partition basket_total = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "basket_total.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"fortnight", type text}, {"items", Int64.Type}, {"basket_total_mxn", type number}, {"change_vs_first_mxn", type number}, {"change_vs_first_pct", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

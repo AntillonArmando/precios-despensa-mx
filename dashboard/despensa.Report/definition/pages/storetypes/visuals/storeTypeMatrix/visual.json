@@ -1,0 +1,158 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "storeTypeMatrix",
+  "position": {
+    "x": 285,
+    "y": 20,
+    "z": 2000,
+    "height": 680,
+    "width": 975,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "store_type_item_prices"
+                    }
+                  },
+                  "Property": "basket_item"
+                }
+              },
+              "queryRef": "store_type_item_prices.basket_item",
+              "nativeQueryRef": "basket_item",
+              "active": true,
+              "displayName": "Product"
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "store_type_item_prices"
+                    }
+                  },
+                  "Property": "store_type"
+                }
+              },
+              "queryRef": "store_type_item_prices.store_type",
+              "nativeQueryRef": "store_type",
+              "active": true,
+              "displayName": "Store type"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "store_type_item_prices"
+                    }
+                  },
+                  "Property": "Store type price"
+                }
+              },
+              "queryRef": "store_type_item_prices.Store type price",
+              "nativeQueryRef": "Store type price",
+              "displayName": "Median price"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "store_type_item_prices"
+                    }
+                  },
+                  "Property": "Stores sampled"
+                }
+              },
+              "queryRef": "store_type_item_prices.Stores sampled",
+              "nativeQueryRef": "Stores sampled",
+              "displayName": "Stores"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Median price by store type (MXN) and stores sampled'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Profeco samples 70-88 supermarkets per product but 8 or fewer markets. Small samples: read market prices with care.'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

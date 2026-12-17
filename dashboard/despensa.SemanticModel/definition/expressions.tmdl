@@ -1,0 +1,6 @@
+/// Folder with the serving CSV files. Change it to your own clone of the repo.
+expression ServingFolder = "C:\Users\111\Documents\Portafolio\PROFECO\serving\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 0f53c4cf-9937-4da2-9ea4-578b626cc9a8
+
+	annotation PBI_ResultType = Text
+

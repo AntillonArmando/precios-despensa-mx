@@ -1,0 +1,71 @@
+table dataset_info
+	lineageTag: 32bbf38c-e905-48c9-a794-5b4eb888e00d
+
+	measure 'Data note' =
+			"Source: " & SELECTEDVALUE(dataset_info[source]) & "  |  " & SELECTEDVALUE(dataset_info[first_fortnight]) & " to " & SELECTEDVALUE(dataset_info[last_fortnight])
+			    & "  |  " & FORMAT(SELECTEDVALUE(dataset_info[prices_in_scope]), "#,0") & " prices from " & SELECTEDVALUE(dataset_info[stores_in_scope]) & " stores in Mexico City"
+		lineageTag: 5c19fe57-43d2-4333-961e-0d99c6de409f
+
+	column first_fortnight
+		dataType: string
+		lineageTag: d379ce3f-ab86-47f0-ac23-82bc4f30ca94
+		summarizeBy: none
+		sourceColumn: first_fortnight
+
+		annotation SummarizationSetBy = User
+
+	column last_fortnight
+		dataType: string
+		lineageTag: 9f6a6fd6-9a21-4465-9639-4176bab4c6b1
+		summarizeBy: none
+		sourceColumn: last_fortnight
+
+		annotation SummarizationSetBy = User
+
+	column fortnights_published
+		dataType: int64
+		formatString: 0
+		lineageTag: 5ebbde4d-7708-4db9-8faa-4208c38ff3c9
+		summarizeBy: none
+		sourceColumn: fortnights_published
+
+		annotation SummarizationSetBy = User
+
+	column prices_in_scope
+		dataType: int64
+		formatString: #,0
+		lineageTag: 21896338-fc48-4403-9e88-a46b6ee96089
+		summarizeBy: none
+		sourceColumn: prices_in_scope
+
+		annotation SummarizationSetBy = User
+
+	column stores_in_scope
+		dataType: int64
+		formatString: #,0
+		lineageTag: 4b5f9b40-d7e3-4ec8-b5ca-7836f124a7a0
+		summarizeBy: none
+		sourceColumn: stores_in_scope
+
+		annotation SummarizationSetBy = User
+
+	column source
+		dataType: string
+		lineageTag: 8fccc34a-61e5-47e4-981c-30d2a567d94e
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = User
+
+	partition dataset_info = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "dataset_info.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"first_fortnight", type text}, {"last_fortnight", type text}, {"fortnights_published", Int64.Type}, {"prices_in_scope", Int64.Type}, {"stores_in_scope", Int64.Type}, {"source", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

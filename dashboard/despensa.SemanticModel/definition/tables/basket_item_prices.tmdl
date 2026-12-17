@@ -1,0 +1,86 @@
+table basket_item_prices
+	lineageTag: c41e343d-c2e9-45b8-adc2-2d9b19ed5270
+
+	measure 'Item price' = AVERAGE(basket_item_prices[median_price_mxn])
+		formatString: \$#,0.00
+		lineageTag: 9ec101d4-9087-4023-8260-e92a5f97b9e0
+
+	measure 'First price' =
+			VAR FirstF = CALCULATE(MIN(basket_item_prices[fortnight]), REMOVEFILTERS(fortnights))
+			RETURN CALCULATE(AVERAGE(basket_item_prices[median_price_mxn]), REMOVEFILTERS(fortnights), basket_item_prices[fortnight] = FirstF)
+		formatString: \$#,0.00
+		lineageTag: 48dae7b9-d9f8-45bc-97c6-753cbc519e10
+
+	measure 'Last price' =
+			VAR LastF = CALCULATE(MAX(basket_item_prices[fortnight]), REMOVEFILTERS(fortnights))
+			RETURN CALCULATE(AVERAGE(basket_item_prices[median_price_mxn]), REMOVEFILTERS(fortnights), basket_item_prices[fortnight] = LastF)
+		formatString: \$#,0.00
+		lineageTag: 17014f60-eab2-41f0-a6ba-28ab2cc7ae61
+
+	measure 'Price change' = DIVIDE([Last price], [First price]) - 1
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: b74f5f81-a1a3-4f19-b2b0-17a0c657a0f5
+
+	measure 'Year low' = CALCULATE(MIN(basket_item_prices[median_price_mxn]), REMOVEFILTERS(fortnights))
+		formatString: \$#,0.00
+		lineageTag: 5c346bad-1fb8-442a-8623-69cb07f956c7
+
+	measure 'Year high' = CALCULATE(MAX(basket_item_prices[median_price_mxn]), REMOVEFILTERS(fortnights))
+		formatString: \$#,0.00
+		lineageTag: 1afc8ef4-83fd-4e42-ab31-89e734499f0b
+
+	column fortnight
+		dataType: string
+		lineageTag: 4f2e14eb-591a-47ef-9ee3-c4e495772ca5
+		summarizeBy: none
+		sourceColumn: fortnight
+
+		annotation SummarizationSetBy = User
+
+	column basket_item
+		dataType: string
+		lineageTag: 7fdffa7d-c227-4575-ba5e-362d6c59cea6
+		summarizeBy: none
+		sourceColumn: basket_item
+
+		annotation SummarizationSetBy = User
+
+	column median_price_mxn
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: c2a4f964-fee8-47c0-89dd-9fbf3ad997bb
+		summarizeBy: none
+		sourceColumn: median_price_mxn
+
+		annotation SummarizationSetBy = User
+
+	column prices
+		dataType: int64
+		formatString: #,0
+		lineageTag: 865e406a-6d12-4ced-affa-f8f0f29be454
+		summarizeBy: none
+		sourceColumn: prices
+
+		annotation SummarizationSetBy = User
+
+	column stores
+		dataType: int64
+		formatString: #,0
+		lineageTag: 47ff70ff-6eaf-4fa2-a94f-fef54f027282
+		summarizeBy: none
+		sourceColumn: stores
+
+		annotation SummarizationSetBy = User
+
+	partition basket_item_prices = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "basket_item_prices.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"fortnight", type text}, {"basket_item", type text}, {"median_price_mxn", type number}, {"prices", Int64.Type}, {"stores", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

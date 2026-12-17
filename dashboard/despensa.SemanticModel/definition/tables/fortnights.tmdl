@@ -1,0 +1,73 @@
+table fortnights
+	lineageTag: 20b1b2df-7cb9-4173-aac5-29e58ccae191
+
+	column fortnight
+		dataType: string
+		lineageTag: c486c16d-f53c-40ac-bb76-50a0e15adf11
+		summarizeBy: none
+		sourceColumn: fortnight
+
+		annotation SummarizationSetBy = User
+
+	column period_start
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 1223aff0-50ca-4f4e-9d7e-d358bae3c41a
+		summarizeBy: none
+		sourceColumn: period_start
+
+		variation Variation
+			isDefault
+			relationship: f28c5040-10b7-4074-b7ed-6ffead1c6436
+			defaultHierarchy: LocalDateTable_f1598424-c5fb-4c10-bc80-36cdcbf00c93.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column period_end
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: e562b2aa-00ef-4ed7-9fb2-559b5ba61d14
+		summarizeBy: none
+		sourceColumn: period_end
+
+		variation Variation
+			isDefault
+			relationship: fb227ceb-83a5-4a10-bc7e-9fe16fb03787
+			defaultHierarchy: LocalDateTable_6a9ba2ea-2db2-43b2-a58f-3bf77db9cf28.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column fortnight_order
+		dataType: int64
+		formatString: 0
+		lineageTag: b9876418-c4ca-4887-ae8d-f376210614de
+		summarizeBy: none
+		sourceColumn: fortnight_order
+
+		annotation SummarizationSetBy = User
+
+	column has_data
+		dataType: int64
+		formatString: 0
+		lineageTag: 3fe4a4e2-5211-43cd-b6b8-7e13645c2f0c
+		summarizeBy: none
+		sourceColumn: has_data
+
+		annotation SummarizationSetBy = User
+
+	partition fortnights = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ServingFolder & "fortnights.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"fortnight", type text}, {"period_start", type date}, {"period_end", type date}, {"fortnight_order", Int64.Type}, {"has_data", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+
