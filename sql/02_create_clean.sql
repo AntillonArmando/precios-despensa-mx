@@ -142,6 +142,55 @@ WHERE status = 'repaired';
 CREATE INDEX ON repair_map (column_name, original);
 
 -- ===========================================================================
+-- Lookup tables: compute expensive text normalization once per DISTINCT
+-- value instead of once per row. 5.3M rows share a few thousand stores and a
+-- handful of catalogs, so unaccent()/regexp_replace()/md5() on every row
+-- repeated the same work millions of times (profiled: ~240 s).
+-- ===========================================================================
+
+-- One row per distinct store, keyed by the decoded (pre-repair) text.
+-- Keys use coalesce(x, '') because '=' never matches NULL to NULL; the
+-- store key formula already treats NULL and '' the same, so this is exact.
+-- store_id: same rule as scripts/validate_store_key.py, built from the
+-- REPAIRED text (each column lowercased, without accents and extra spaces,
+-- joined with '|').
+CREATE TEMP TABLE store_keys AS
+WITH stores AS (
+    SELECT DISTINCT
+        coalesce(cadena_d, '')           AS k_cadena,
+        coalesce(nombre_comercial_d, '') AS k_nombre,
+        coalesce(direccion_d, '')        AS k_direccion,
+        coalesce(municipio_d, '')        AS k_municipio,
+        coalesce(estado_d, '')           AS k_estado
+    FROM decoded
+)
+SELECT
+    s.k_cadena, s.k_nombre, s.k_direccion, s.k_municipio, s.k_estado,
+    left(md5(
+        concat_ws('|',
+            regexp_replace(lower(unaccent(btrim(s.k_cadena))),                           '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(coalesce(m6.repaired, s.k_nombre)))),    '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(coalesce(m7.repaired, s.k_direccion)))), '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(coalesce(m8.repaired, s.k_municipio)))), '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(s.k_estado))),                           '\s+', ' ', 'g')
+        )
+    ), 12) AS store_id
+FROM stores AS s
+LEFT JOIN repair_map AS m6 ON m6.column_name = 'nombre_comercial' AND m6.original = s.k_nombre
+LEFT JOIN repair_map AS m7 ON m7.column_name = 'direccion'        AND m7.original = s.k_direccion
+LEFT JOIN repair_map AS m8 ON m8.column_name = 'municipio'        AND m8.original = s.k_municipio;
+
+-- Catalog names differ between files ('Basicos' vs the accented form,
+-- 'Pacic' vs 'PACIC'). Normalized once per distinct value: lowercase, no accents.
+CREATE TEMP TABLE catalog_map AS
+SELECT DISTINCT catalogo_d, lower(unaccent(btrim(catalogo_d))) AS catalog
+FROM decoded
+WHERE catalogo_d IS NOT NULL;
+
+ANALYZE store_keys;
+ANALYZE catalog_map;
+
+-- ===========================================================================
 -- Steps 1-3: build clean.prices.
 -- ===========================================================================
 
@@ -151,6 +200,8 @@ CREATE TABLE clean.prices AS
 WITH repaired AS (
     SELECT
         f.*,
+        sk.store_id,
+        cm.catalog                                  AS catalog_n,
         coalesce(m1.repaired, f.producto_d)         AS producto_r,
         coalesce(m2.repaired, f.presentacion_d)     AS presentacion_r,
         coalesce(m3.repaired, f.marca_d)            AS marca_r,
@@ -171,6 +222,13 @@ WITH repaired AS (
     LEFT JOIN repair_map AS m6 ON m6.column_name = 'nombre_comercial' AND m6.original = f.nombre_comercial_d
     LEFT JOIN repair_map AS m7 ON m7.column_name = 'direccion'        AND m7.original = f.direccion_d
     LEFT JOIN repair_map AS m8 ON m8.column_name = 'municipio'        AND m8.original = f.municipio_d
+    LEFT JOIN store_keys AS sk
+           ON sk.k_cadena    = coalesce(f.cadena_d, '')
+          AND sk.k_nombre    = coalesce(f.nombre_comercial_d, '')
+          AND sk.k_direccion = coalesce(f.direccion_d, '')
+          AND sk.k_municipio = coalesce(f.municipio_d, '')
+          AND sk.k_estado    = coalesce(f.estado_d, '')
+    LEFT JOIN catalog_map AS cm ON cm.catalogo_d = f.catalogo_d
 ),
 typed AS (
     -- Step 1: convert text to real types.
@@ -181,9 +239,7 @@ typed AS (
         presentacion_r                             AS presentation,
         NULLIF(marca_r, 'S/M')                     AS brand,  -- 'S/M' = no brand
         categoria_r                                AS category,
-        -- Catalog names differ between files ('Basicos' vs the accented form,
-        -- 'Pacic' vs 'PACIC'). Normalized: lowercase, no accents.
-        lower(unaccent(btrim(catalogo_d)))         AS catalog,
+        catalog_n                                  AS catalog,  -- normalized in catalog_map
         CASE WHEN precio ~ '^[0-9]+(\.[0-9]+)?$'
              THEN precio::numeric(12, 2) END       AS price,
         CASE WHEN fecha_registro ~ '^\d{4}-\d{2}-\d{2}$'
@@ -198,18 +254,8 @@ typed AS (
              THEN latitud::numeric(9, 6) END       AS latitude,
         CASE WHEN longitud ~ '^-?[0-9]+(\.[0-9]+)?$'
              THEN longitud::numeric(9, 6) END      AS longitude,
-        -- Step 2: store key, built from the REPAIRED text. Same rule as
-        -- scripts/validate_store_key.py: each column lowercased, without
-        -- accents and extra spaces, joined with '|'.
-        left(md5(
-            concat_ws('|',
-                regexp_replace(lower(unaccent(btrim(coalesce(cadena_d, '')))),           '\s+', ' ', 'g'),
-                regexp_replace(lower(unaccent(btrim(coalesce(nombre_comercial_r, '')))), '\s+', ' ', 'g'),
-                regexp_replace(lower(unaccent(btrim(coalesce(direccion_r, '')))),        '\s+', ' ', 'g'),
-                regexp_replace(lower(unaccent(btrim(coalesce(municipio_r, '')))),        '\s+', ' ', 'g'),
-                regexp_replace(lower(unaccent(btrim(coalesce(estado_d, '')))),           '\s+', ' ', 'g')
-            )
-        ), 12)                                     AS store_id,
+        -- Step 2: store key, computed once per distinct store in store_keys.
+        store_id,
         encoding_fixed,
         text_repaired,
         source_file

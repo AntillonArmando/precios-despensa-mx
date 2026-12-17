@@ -14,3 +14,5 @@ venv/
 
 # Configuración local del editor
 .vscode/
+# Notas personales para Claude Code
+CLAUDE.local.md
