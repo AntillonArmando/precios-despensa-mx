@@ -231,6 +231,54 @@ Loading the same fortnight twice must leave exactly the same result as loading i
 2. **Reloading a file:** delete that file's rows from `raw` (using `source_file`), then insert again.
 3. **Both steps in one transaction:** a failed load never leaves a half-deleted file.
 4. **Safety net:** a unique constraint on the natural key of a price in `clean`. Duplicates are rejected by the database instead of stored silently.
+5. **Incremental:** the loader stores a SHA-256 of every file in `raw.load_log` and skips files whose content has not changed. A new fortnight loads only its own file; `--force` reloads everything.
+
+## Performance
+
+The clean build took 10-13 minutes on a laptop (Docker Desktop on WSL2, 2 GB of RAM for the database). It was cut to **under 4 minutes** without changing a single output row.
+
+### Method
+
+1. **Measure before changing anything.** `scripts/profile_clean.py` runs `sql/02_create_clean.sql` statement by statement, times each one, and runs the two heavy statements under `EXPLAIN (ANALYZE, BUFFERS)` to get the time of every node in the plan. Everything runs in one transaction that is rolled back, so profiling never changes the database.
+2. **One change at a time**, profiled again after each one.
+3. **Regression test after each change:** a copy of `clean.prices` built by the old code is compared with the new one using `EXCEPT ALL` in both directions. Both counts must be 0, and every quality gate must report the same values.
+4. **Compare like with like.** Single pipeline runs on the same code varied between 590 and 770 s (cold vs warm cache, other load on the laptop), more than some of the improvements. Decisions were made on profiler runs, then confirmed with a full pipeline run.
+
+### What the profile showed
+
+| Step | Time | Share |
+| --- | ---: | ---: |
+| Per-row text normalization for the store key (`unaccent`, `regexp_replace`, `md5`) | ~240 s | 31% |
+| Copying every raw row into a decoded temp table (~3.5 GB) | 139 s | 18% |
+| Sorting 5.3M wide rows for deduplication, on disk (`work_mem` = 4 MB) | 129 s | 17% |
+| `text_repairs`: reading 5.3M rows to find ~13 thousand distinct values | 60 s | 8% |
+| The 8 joins against the repair dictionary | ~21 s | 3% |
+
+The first guess was the 8 joins. The profile proved it wrong: each lookup table has 1-598 rows, so the hash tables fit in memory and the joins were almost free.
+
+### The fix: work per distinct value, not per row
+
+5.3M rows contain only ~13 thousand distinct texts in the columns being cleaned, and 5,043 distinct stores. The build was repeating the same work millions of times.
+
+1. **Store keys and catalogs computed once per distinct value** (`store_keys`, `catalog_map`), then joined.
+2. **The decoded copy of every row replaced by a value dictionary.** `value_map` holds each distinct raw text once with its CP850 decoding; `final_map` adds the repair. `clean.prices` now reads `raw.prices` directly and looks up the final text. The dictionary key includes whether the file is CP850, because the same raw text must be decoded in a broken file and kept in a clean one.
+
+### Result (profiler runs, same machine)
+
+| Step | Before | Change 1 | Change 2 |
+| --- | ---: | ---: | ---: |
+| Per-row copy / value dictionary | 139 s | 152 s | 40 s |
+| `text_repairs` | 60 s | 65 s | 0.1 s |
+| Lookup tables | - | 25 s | 5 s |
+| `CREATE TABLE clean.prices` | 489 s | 239 s | 145 s |
+| Unique index | 48 s | 52 s | 25 s |
+| **Total clean build** | **772 s** | **580 s** | **238 s (-69%)** |
+
+Confirmed with a full pipeline run: clean in 234 s, whole pipeline in 5.8 minutes (from 12-15). Both regression comparisons returned 0 differing rows.
+
+### Not done, on purpose
+
+The deduplication sort still writes ~1.9 GB to disk (~100 s). Fitting it in memory would need about 2 GB of `work_mem`, which is all the RAM the database has; a smaller increase saves less and risks an out-of-memory crash in the middle of a build. The target was met, so the next hour is better spent on orchestration.
 
 ## Data quality rules
 

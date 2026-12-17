@@ -2,7 +2,7 @@
 
 A data pipeline that turns Profeco's public retail price data into answers anyone can use: **where is my grocery list cheapest, and how much have prices really gone up?**
 
-> **Status:** 🚧 In progress. The pipeline runs end to end on all 9 fortnights Profeco has published for 2026 (5.3M prices). Next: how the basket price changed over the year. See the [roadmap](#roadmap).
+> **Status:** 🚧 In progress. The pipeline runs end to end with one command on all 9 fortnights Profeco has published for 2026 (5.3M prices), with quality gates between layers, in about 6 minutes. Next: orchestration with Airflow. See the [roadmap](#roadmap).
 
 ## The problem
 
@@ -108,9 +108,11 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 - [x] First answer: cheapest basket by chain in Mexico City
 - [x] Load the full 2026 history (9 fortnights) and fix source text damage
 - [x] Basket price over time, by product and by chain
-- [ ] Incremental loads per fortnight
+- [x] Incremental loads per fortnight (SHA-256 per file)
 - [x] Data quality checks (SQL, run after every build)
-- [ ] Orchestration
+- [x] One-command pipeline with quality gates (`scripts/run_pipeline.py`)
+- [x] Profile and optimize the clean build: 13 → 4 minutes, same output row for row
+- [ ] Orchestration (Airflow)
 - [ ] Public dashboard
 - [ ] v2: normalize product sizes (price per kg/L)
 
@@ -126,6 +128,8 @@ Details and the evidence behind each decision: [`docs/architecture.md`](docs/arc
 
 Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be added only when there is a concrete reason to.
 
+**Performance.** The clean build was profiled with `EXPLAIN (ANALYZE, BUFFERS)` and cut from ~13 to ~4 minutes (-69%) by normalizing text once per distinct value instead of once per row, verified row for row against the previous output. Method and numbers: [`docs/architecture.md#performance`](docs/architecture.md#performance).
+
 ## Repository structure
 
 ```
@@ -135,7 +139,9 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 │   ├── exploration_notes.md      # data profiling findings and scope decisions
 │   └── architecture.md           # layers, keys, deduplication, conflicts, checks
 ├── scripts/
-│   ├── load_raw.py               # idempotent loader: CSV → raw.prices
+│   ├── run_pipeline.py           # one command: raw → clean → gates → analytics → gates
+│   ├── load_raw.py               # incremental, idempotent loader: CSV → raw.prices
+│   ├── profile_clean.py          # times every statement of the clean build (rolled back)
 │   ├── explore_data.py           # data profiling: nulls, duplicates, dates, prices
 │   ├── select_basket.py          # picks the v1 basket from the data
 │   └── validate_store_key.py     # tests the store key against merge/split risks
@@ -150,6 +156,7 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 │   ├── 04_basket_by_chain.sql    # cheapest basket by chain, one fortnight
 │   ├── 05_basket_over_time.sql   # basket, products and chains across 2026
 │   └── preview_basket_by_chain.sql
+├── CLAUDE.md                     # project conventions for Claude Code
 ├── docker-compose.yml            # PostgreSQL 17
 ├── .env.example                  # database settings template (copy to .env)
 ├── requirements.txt
@@ -165,18 +172,14 @@ Requirements: Docker Desktop and Python 3.
    docker compose up -d
    ```
 2. **Get the data.** Download the fortnight files from the *Programa Quién es quién en los precios* dataset on datos.gob.mx and save them in `data/raw/` named by the dates they contain: `qqp_YYYY_MM_qN.csv` (`q1` = days 1–15, `q2` = 16–end). Files then load in date order.
-3. **Load and transform:**
+3. **Run the pipeline** (loads new files, builds `clean` and `analytics`, and stops if any quality gate fails):
    ```bash
    pip install -r requirements.txt
-   docker compose exec -T postgres psql -U despensa -d despensa < sql/01_create_raw.sql
-   python scripts/load_raw.py
-   docker compose exec -T postgres psql -U despensa -d despensa < sql/02_create_clean.sql
-   docker compose exec -T postgres psql -U despensa -d despensa < sql/03_create_analytics.sql
+   python scripts/run_pipeline.py
    ```
-4. **Check and query:**
+   Add `--force` to reload every file.
+4. **Query the results:**
    ```bash
-   docker compose exec -T postgres psql -U despensa -d despensa < sql/02_check_clean.sql
-   docker compose exec -T postgres psql -U despensa -d despensa < sql/03_check_analytics.sql
    docker compose exec -T postgres psql -U despensa -d despensa < sql/04_basket_by_chain.sql
    docker compose exec -T postgres psql -U despensa -d despensa < sql/05_basket_over_time.sql
    ```

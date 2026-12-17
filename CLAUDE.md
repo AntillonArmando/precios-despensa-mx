@@ -13,7 +13,7 @@ Stack: Python 3.13 (psycopg 3, python-dotenv, pandas), PostgreSQL 17 in Docker, 
 | Schema | Built by | Contents |
 | --- | --- | --- |
 | `raw` | `scripts/load_raw.py` + `sql/01_create_raw.sql` | CSV rows as TEXT, plus `source_file` and `loaded_at`. `raw.load_log` keeps a SHA-256 per file for incremental loads |
-| `clean` | `sql/02_create_clean.sql` | CP850 decoding (Jan/Feb files), `?` text repair against reference values, typing, `store_id` (md5, 12 chars), deduplication. `clean.text_repairs` records every repair |
+| `clean` | `sql/02_create_clean.sql` | CP850 decoding (Jan/Feb files) and `?` text repair, both done once per distinct value (`value_map`, `final_map`), typing, `store_id` (md5, 12 chars), deduplication. `clean.text_repairs` records every repair |
 | `analytics` | `sql/03_create_analytics.sql` | Star schema: `fact_price`, `dim_store`, `dim_product`, `dim_date`, plus `basket_v1` |
 
 Reasoning behind each step: `docs/architecture.md`. Data quirks: `docs/exploration_notes.md`.
@@ -28,7 +28,7 @@ python -u scripts\profile_clean.py         # time every statement of the clean b
 docker exec despensa_db psql -U despensa -d despensa -c "select count(*) from analytics.fact_price;"
 ```
 
-A full run takes ~12-15 minutes; the clean build is ~80% of it.
+A full run takes ~6 minutes (clean ~4, analytics ~1.5). See docs/architecture.md#performance before changing the clean build.
 
 ## Expected numbers (2026, 9 fortnights)
 
@@ -49,6 +49,6 @@ A full run takes ~12-15 minutes; the clean build is ~80% of it.
 
 ## Roadmap
 
-1. Optimize the clean build (target: under 4 minutes).
-2. Orchestrate with Airflow.
-3. Dashboard.
+1. Orchestrate with Airflow.
+2. Dashboard.
+3. v2: normalize product sizes (price per kg/L).
