@@ -52,8 +52,9 @@ OPTIONAL_COLUMNS = ["folio", "cv_producto", "cv_marca"]
 load_dotenv(PROJECT_ROOT / ".env")
 
 DB_SETTINGS = {
-    "host": "localhost",
-    "port": 5432,
+    # localhost from your machine; "postgres" (the service name) inside Docker.
+    "host": os.environ.get("POSTGRES_HOST", "localhost"),
+    "port": int(os.environ.get("POSTGRES_PORT", "5432")),
     "dbname": os.environ["POSTGRES_DB"],
     "user": os.environ["POSTGRES_USER"],
     "password": os.environ["POSTGRES_PASSWORD"],

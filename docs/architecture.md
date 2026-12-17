@@ -235,7 +235,7 @@ Loading the same fortnight twice must leave exactly the same result as loading i
 
 ## Performance
 
-The clean build took 10-13 minutes on a laptop (Docker Desktop on WSL2, 2 GB of RAM for the database). It was cut to **under 4 minutes** without changing a single output row.
+The clean build took 10-13 minutes on a laptop (Docker Desktop on WSL2, about 3.5 GB of RAM shared by every container). It was cut to **under 4 minutes** without changing a single output row.
 
 ### Method
 
@@ -278,7 +278,7 @@ Confirmed with a full pipeline run: clean in 234 s, whole pipeline in 5.8 minute
 
 ### Not done, on purpose
 
-The deduplication sort still writes ~1.9 GB to disk (~100 s). Fitting it in memory would need about 2 GB of `work_mem`, which is all the RAM the database has; a smaller increase saves less and risks an out-of-memory crash in the middle of a build. The target was met, so the next hour is better spent on orchestration.
+The deduplication sort still writes ~1.9 GB to disk (~100 s). Fitting it in memory would need about 2 GB of `work_mem`, more than half of the ~3.5 GB that every container shares; a smaller increase saves less and risks an out-of-memory crash in the middle of a build. The target was met, so the next hour is better spent on orchestration.
 
 ## Data quality rules
 

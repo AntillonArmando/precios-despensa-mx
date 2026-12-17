@@ -16,3 +16,6 @@ venv/
 .vscode/
 # Notas personales para Claude Code
 CLAUDE.local.md
+
+# Logs de Airflow
+logs/
