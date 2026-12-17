@@ -46,24 +46,35 @@ WHERE strpos(producto, chr(181)) > 0
    OR strpos(producto, chr(165)) > 0
    OR strpos(municipio, chr(181)) > 0;
 
--- raw with every text column decoded where needed (one pass, reused below).
-CREATE TEMP TABLE decoded AS
+-- Every distinct raw text value, decoded once.
+-- 5.3M rows hold only ~13 thousand distinct texts in these columns, so the
+-- work is done per distinct value, not per row. (An earlier version copied
+-- every row into a temp table, ~3.5 GB and ~150 s.)
+-- is_cp850 is part of the key: the same raw text means different things in a
+-- broken file (decode it) and in a clean file (keep it).
+CREATE TEMP TABLE value_map AS
+WITH raw_values AS (
+    SELECT DISTINCT
+        (c.source_file IS NOT NULL) AS is_cp850,
+        v.column_name,
+        v.raw_value
+    FROM raw.prices AS r
+    LEFT JOIN cp850_files AS c USING (source_file)
+    CROSS JOIN LATERAL (
+        VALUES ('producto', r.producto), ('presentacion', r.presentacion),
+               ('marca', r.marca), ('categoria', r.categoria), ('catalogo', r.catalogo),
+               ('cadena', r.cadena_comercial), ('giro', r.giro),
+               ('nombre_comercial', r.nombre_comercial), ('direccion', r.direccion),
+               ('estado', r.estado), ('municipio', r.municipio)
+    ) AS v (column_name, raw_value)
+    WHERE v.raw_value IS NOT NULL
+)
 SELECT
-    r.*,
-    (c.source_file IS NOT NULL) AS encoding_fixed,
-    CASE WHEN c.source_file IS NULL THEN r.producto         ELSE clean.fix_cp850(r.producto)         END AS producto_d,
-    CASE WHEN c.source_file IS NULL THEN r.presentacion     ELSE clean.fix_cp850(r.presentacion)     END AS presentacion_d,
-    CASE WHEN c.source_file IS NULL THEN r.marca            ELSE clean.fix_cp850(r.marca)            END AS marca_d,
-    CASE WHEN c.source_file IS NULL THEN r.categoria        ELSE clean.fix_cp850(r.categoria)        END AS categoria_d,
-    CASE WHEN c.source_file IS NULL THEN r.catalogo         ELSE clean.fix_cp850(r.catalogo)         END AS catalogo_d,
-    CASE WHEN c.source_file IS NULL THEN r.cadena_comercial ELSE clean.fix_cp850(r.cadena_comercial) END AS cadena_d,
-    CASE WHEN c.source_file IS NULL THEN r.giro             ELSE clean.fix_cp850(r.giro)             END AS giro_d,
-    CASE WHEN c.source_file IS NULL THEN r.nombre_comercial ELSE clean.fix_cp850(r.nombre_comercial) END AS nombre_comercial_d,
-    CASE WHEN c.source_file IS NULL THEN r.direccion        ELSE clean.fix_cp850(r.direccion)        END AS direccion_d,
-    CASE WHEN c.source_file IS NULL THEN r.estado           ELSE clean.fix_cp850(r.estado)           END AS estado_d,
-    CASE WHEN c.source_file IS NULL THEN r.municipio        ELSE clean.fix_cp850(r.municipio)        END AS municipio_d
-FROM raw.prices AS r
-LEFT JOIN cp850_files AS c USING (source_file);
+    is_cp850,
+    column_name,
+    raw_value,
+    CASE WHEN is_cp850 THEN clean.fix_cp850(raw_value) ELSE raw_value END AS decoded_value
+FROM raw_values;
 
 -- ===========================================================================
 -- Step 0b: repair text where accented letters arrived as '?'.
@@ -82,15 +93,11 @@ DROP TABLE IF EXISTS clean.text_repairs;
 
 CREATE TABLE clean.text_repairs AS
 WITH all_values AS (
-    SELECT DISTINCT v.column_name, v.value
-    FROM decoded AS r
-    CROSS JOIN LATERAL (
-        VALUES ('producto', r.producto_d), ('presentacion', r.presentacion_d),
-               ('marca', r.marca_d), ('categoria', r.categoria_d), ('giro', r.giro_d),
-               ('nombre_comercial', r.nombre_comercial_d), ('direccion', r.direccion_d),
-               ('municipio', r.municipio_d)
-    ) AS v (column_name, value)
-    WHERE v.value IS NOT NULL
+    -- Distinct decoded values of the columns we repair.
+    SELECT DISTINCT column_name, decoded_value AS value
+    FROM value_map
+    WHERE column_name IN ('producto', 'presentacion', 'marca', 'categoria', 'giro',
+                          'nombre_comercial', 'direccion', 'municipio')
 ),
 damaged AS (
     SELECT column_name, value
@@ -142,50 +149,66 @@ WHERE status = 'repaired';
 CREATE INDEX ON repair_map (column_name, original);
 
 -- ===========================================================================
--- Lookup tables: compute expensive text normalization once per DISTINCT
--- value instead of once per row. 5.3M rows share a few thousand stores and a
--- handful of catalogs, so unaccent()/regexp_replace()/md5() on every row
--- repeated the same work millions of times (profiled: ~240 s).
+-- Lookup tables: every expensive text operation runs once per DISTINCT value.
 -- ===========================================================================
 
--- One row per distinct store, keyed by the decoded (pre-repair) text.
--- Keys use coalesce(x, '') because '=' never matches NULL to NULL; the
--- store key formula already treats NULL and '' the same, so this is exact.
--- store_id: same rule as scripts/validate_store_key.py, built from the
--- REPAIRED text (each column lowercased, without accents and extra spaces,
--- joined with '|').
+-- Final text for every raw value: decoded (step 0a), then repaired (step 0b).
+-- Columns that are not repaired (catalogo, cadena, estado) are only decoded.
+CREATE TEMP TABLE final_map AS
+SELECT
+    v.is_cp850,
+    v.column_name,
+    v.raw_value,
+    coalesce(m.repaired, v.decoded_value) AS final_value,
+    (m.repaired IS NOT NULL)              AS was_repaired
+FROM value_map AS v
+LEFT JOIN repair_map AS m
+       ON m.column_name = v.column_name AND m.original = v.decoded_value;
+
+ANALYZE final_map;
+
+-- One row per distinct store, keyed by its raw text.
+-- Keys use coalesce(x, '') because '=' never matches NULL to NULL; the store
+-- key formula already treats NULL and '' the same, so this is exact.
+-- store_id: same rule as scripts/validate_store_key.py, built from the FINAL
+-- (decoded and repaired) text: each column lowercased, without accents and
+-- extra spaces, joined with '|'.
 CREATE TEMP TABLE store_keys AS
 WITH stores AS (
     SELECT DISTINCT
-        coalesce(cadena_d, '')           AS k_cadena,
-        coalesce(nombre_comercial_d, '') AS k_nombre,
-        coalesce(direccion_d, '')        AS k_direccion,
-        coalesce(municipio_d, '')        AS k_municipio,
-        coalesce(estado_d, '')           AS k_estado
-    FROM decoded
+        (c.source_file IS NOT NULL)        AS is_cp850,
+        coalesce(r.cadena_comercial, '')   AS k_cadena,
+        coalesce(r.nombre_comercial, '')   AS k_nombre,
+        coalesce(r.direccion, '')          AS k_direccion,
+        coalesce(r.municipio, '')          AS k_municipio,
+        coalesce(r.estado, '')             AS k_estado
+    FROM raw.prices AS r
+    LEFT JOIN cp850_files AS c USING (source_file)
 )
 SELECT
-    s.k_cadena, s.k_nombre, s.k_direccion, s.k_municipio, s.k_estado,
+    s.is_cp850, s.k_cadena, s.k_nombre, s.k_direccion, s.k_municipio, s.k_estado,
     left(md5(
         concat_ws('|',
-            regexp_replace(lower(unaccent(btrim(s.k_cadena))),                           '\s+', ' ', 'g'),
-            regexp_replace(lower(unaccent(btrim(coalesce(m6.repaired, s.k_nombre)))),    '\s+', ' ', 'g'),
-            regexp_replace(lower(unaccent(btrim(coalesce(m7.repaired, s.k_direccion)))), '\s+', ' ', 'g'),
-            regexp_replace(lower(unaccent(btrim(coalesce(m8.repaired, s.k_municipio)))), '\s+', ' ', 'g'),
-            regexp_replace(lower(unaccent(btrim(s.k_estado))),                           '\s+', ' ', 'g')
+            regexp_replace(lower(unaccent(btrim(coalesce(fc.final_value, '')))), '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(coalesce(fn.final_value, '')))), '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(coalesce(fd.final_value, '')))), '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(coalesce(fm.final_value, '')))), '\s+', ' ', 'g'),
+            regexp_replace(lower(unaccent(btrim(coalesce(fe.final_value, '')))), '\s+', ' ', 'g')
         )
     ), 12) AS store_id
 FROM stores AS s
-LEFT JOIN repair_map AS m6 ON m6.column_name = 'nombre_comercial' AND m6.original = s.k_nombre
-LEFT JOIN repair_map AS m7 ON m7.column_name = 'direccion'        AND m7.original = s.k_direccion
-LEFT JOIN repair_map AS m8 ON m8.column_name = 'municipio'        AND m8.original = s.k_municipio;
+LEFT JOIN final_map AS fc ON fc.is_cp850 = s.is_cp850 AND fc.column_name = 'cadena'           AND fc.raw_value = s.k_cadena
+LEFT JOIN final_map AS fn ON fn.is_cp850 = s.is_cp850 AND fn.column_name = 'nombre_comercial' AND fn.raw_value = s.k_nombre
+LEFT JOIN final_map AS fd ON fd.is_cp850 = s.is_cp850 AND fd.column_name = 'direccion'        AND fd.raw_value = s.k_direccion
+LEFT JOIN final_map AS fm ON fm.is_cp850 = s.is_cp850 AND fm.column_name = 'municipio'        AND fm.raw_value = s.k_municipio
+LEFT JOIN final_map AS fe ON fe.is_cp850 = s.is_cp850 AND fe.column_name = 'estado'           AND fe.raw_value = s.k_estado;
 
 -- Catalog names differ between files ('Basicos' vs the accented form,
 -- 'Pacic' vs 'PACIC'). Normalized once per distinct value: lowercase, no accents.
 CREATE TEMP TABLE catalog_map AS
-SELECT DISTINCT catalogo_d, lower(unaccent(btrim(catalogo_d))) AS catalog
-FROM decoded
-WHERE catalogo_d IS NOT NULL;
+SELECT DISTINCT final_value AS catalogo_d, lower(unaccent(btrim(final_value))) AS catalog
+FROM final_map
+WHERE column_name = 'catalogo';
 
 ANALYZE store_keys;
 ANALYZE catalog_map;
@@ -198,37 +221,59 @@ DROP TABLE IF EXISTS clean.prices;
 
 CREATE TABLE clean.prices AS
 WITH repaired AS (
+    -- Raw rows plus their final text, looked up in final_map (no row copy).
     SELECT
-        f.*,
+        f.precio,
+        f.fecha_registro,
+        f.latitud,
+        f.longitud,
+        f.source_file,
+        f.is_cp850       AS encoding_fixed,
         sk.store_id,
-        cm.catalog                                  AS catalog_n,
-        coalesce(m1.repaired, f.producto_d)         AS producto_r,
-        coalesce(m2.repaired, f.presentacion_d)     AS presentacion_r,
-        coalesce(m3.repaired, f.marca_d)            AS marca_r,
-        coalesce(m4.repaired, f.categoria_d)        AS categoria_r,
-        coalesce(m5.repaired, f.giro_d)             AS giro_r,
-        coalesce(m6.repaired, f.nombre_comercial_d) AS nombre_comercial_r,
-        coalesce(m7.repaired, f.direccion_d)        AS direccion_r,
-        coalesce(m8.repaired, f.municipio_d)        AS municipio_r,
-        (m1.repaired IS NOT NULL OR m2.repaired IS NOT NULL OR m3.repaired IS NOT NULL
-         OR m4.repaired IS NOT NULL OR m5.repaired IS NOT NULL OR m6.repaired IS NOT NULL
-         OR m7.repaired IS NOT NULL OR m8.repaired IS NOT NULL) AS text_repaired
-    FROM decoded AS f
-    LEFT JOIN repair_map AS m1 ON m1.column_name = 'producto'         AND m1.original = f.producto_d
-    LEFT JOIN repair_map AS m2 ON m2.column_name = 'presentacion'     AND m2.original = f.presentacion_d
-    LEFT JOIN repair_map AS m3 ON m3.column_name = 'marca'            AND m3.original = f.marca_d
-    LEFT JOIN repair_map AS m4 ON m4.column_name = 'categoria'        AND m4.original = f.categoria_d
-    LEFT JOIN repair_map AS m5 ON m5.column_name = 'giro'             AND m5.original = f.giro_d
-    LEFT JOIN repair_map AS m6 ON m6.column_name = 'nombre_comercial' AND m6.original = f.nombre_comercial_d
-    LEFT JOIN repair_map AS m7 ON m7.column_name = 'direccion'        AND m7.original = f.direccion_d
-    LEFT JOIN repair_map AS m8 ON m8.column_name = 'municipio'        AND m8.original = f.municipio_d
+        cm.catalog       AS catalog_n,
+        fp.final_value  AS producto_r,
+        fpr.final_value AS presentacion_r,
+        fma.final_value AS marca_r,
+        fca.final_value AS categoria_r,
+        fgi.final_value AS giro_r,
+        fno.final_value AS nombre_comercial_r,
+        fdi.final_value AS direccion_r,
+        fmu.final_value AS municipio_r,
+        fcd.final_value AS cadena_d,
+        fes.final_value AS estado_d,
+        fcl.final_value AS catalogo_d,
+        (coalesce(fp.was_repaired, false)
+         OR coalesce(fpr.was_repaired, false)
+         OR coalesce(fma.was_repaired, false)
+         OR coalesce(fca.was_repaired, false)
+         OR coalesce(fgi.was_repaired, false)
+         OR coalesce(fno.was_repaired, false)
+         OR coalesce(fdi.was_repaired, false)
+         OR coalesce(fmu.was_repaired, false)) AS text_repaired
+    FROM (
+        SELECT r.*, (c.source_file IS NOT NULL) AS is_cp850
+        FROM raw.prices AS r
+        LEFT JOIN cp850_files AS c USING (source_file)
+    ) AS f
+    LEFT JOIN final_map AS fp  ON fp.is_cp850 = f.is_cp850 AND fp.column_name = 'producto' AND fp.raw_value = f.producto
+    LEFT JOIN final_map AS fpr ON fpr.is_cp850 = f.is_cp850 AND fpr.column_name = 'presentacion' AND fpr.raw_value = f.presentacion
+    LEFT JOIN final_map AS fma ON fma.is_cp850 = f.is_cp850 AND fma.column_name = 'marca' AND fma.raw_value = f.marca
+    LEFT JOIN final_map AS fca ON fca.is_cp850 = f.is_cp850 AND fca.column_name = 'categoria' AND fca.raw_value = f.categoria
+    LEFT JOIN final_map AS fgi ON fgi.is_cp850 = f.is_cp850 AND fgi.column_name = 'giro' AND fgi.raw_value = f.giro
+    LEFT JOIN final_map AS fno ON fno.is_cp850 = f.is_cp850 AND fno.column_name = 'nombre_comercial' AND fno.raw_value = f.nombre_comercial
+    LEFT JOIN final_map AS fdi ON fdi.is_cp850 = f.is_cp850 AND fdi.column_name = 'direccion' AND fdi.raw_value = f.direccion
+    LEFT JOIN final_map AS fmu ON fmu.is_cp850 = f.is_cp850 AND fmu.column_name = 'municipio' AND fmu.raw_value = f.municipio
+    LEFT JOIN final_map AS fcd ON fcd.is_cp850 = f.is_cp850 AND fcd.column_name = 'cadena' AND fcd.raw_value = f.cadena_comercial
+    LEFT JOIN final_map AS fes ON fes.is_cp850 = f.is_cp850 AND fes.column_name = 'estado' AND fes.raw_value = f.estado
+    LEFT JOIN final_map AS fcl ON fcl.is_cp850 = f.is_cp850 AND fcl.column_name = 'catalogo' AND fcl.raw_value = f.catalogo
     LEFT JOIN store_keys AS sk
-           ON sk.k_cadena    = coalesce(f.cadena_d, '')
-          AND sk.k_nombre    = coalesce(f.nombre_comercial_d, '')
-          AND sk.k_direccion = coalesce(f.direccion_d, '')
-          AND sk.k_municipio = coalesce(f.municipio_d, '')
-          AND sk.k_estado    = coalesce(f.estado_d, '')
-    LEFT JOIN catalog_map AS cm ON cm.catalogo_d = f.catalogo_d
+           ON sk.is_cp850    = f.is_cp850
+          AND sk.k_cadena    = coalesce(f.cadena_comercial, '')
+          AND sk.k_nombre    = coalesce(f.nombre_comercial, '')
+          AND sk.k_direccion = coalesce(f.direccion, '')
+          AND sk.k_municipio = coalesce(f.municipio, '')
+          AND sk.k_estado    = coalesce(f.estado, '')
+    LEFT JOIN catalog_map AS cm ON cm.catalogo_d = fcl.final_value
 ),
 typed AS (
     -- Step 1: convert text to real types.
