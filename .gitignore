@@ -24,3 +24,6 @@ logs/
 dashboard/**/.pbi/localSettings.json
 dashboard/**/.pbi/cache.abf
 dashboard/*.pbix
+
+# Cache de pytest
+.pytest_cache/
