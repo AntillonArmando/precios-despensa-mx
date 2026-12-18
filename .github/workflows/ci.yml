@@ -1,0 +1,47 @@
+# Runs the test suite on every push and pull request, against a throwaway
+# PostgreSQL 17 (same version as docker-compose.yml).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: despensa
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: despensa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U despensa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: despensa
+      POSTGRES_USER: despensa
+      POSTGRES_PASSWORD: ci_only_password
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run tests
+        run: pytest -v

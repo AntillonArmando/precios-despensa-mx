@@ -146,14 +146,14 @@ def load_file(conn, csv_path, sha256):
     return rows_read
 
 
-def load_all(force=False):
+def load_all(force=False, raw_dir=RAW_DATA_DIR):
     """
-    Load every CSV in data/raw/ that is new or changed.
+    Load every CSV in raw_dir (default data/raw/) that is new or changed.
     Returns (files_loaded, files_skipped, rows_loaded).
     """
-    csv_files = sorted(RAW_DATA_DIR.glob("*.csv"))
+    csv_files = sorted(Path(raw_dir).glob("*.csv"))
     if not csv_files:
-        raise FileNotFoundError(f"No CSV files found in {RAW_DATA_DIR}")
+        raise FileNotFoundError(f"No CSV files found in {raw_dir}")
 
     loaded, skipped, total_rows = 0, 0, 0
     # autocommit=True: nothing is committed implicitly; each conn.transaction()
