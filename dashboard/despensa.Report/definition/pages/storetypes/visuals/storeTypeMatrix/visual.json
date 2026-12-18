@@ -124,7 +124,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Profeco samples 70-88 supermarkets per product but 8 or fewer markets. Small samples: read market prices with care.'"
+                  "Value": "'Latest fortnight unless you pick one. Profeco samples 66-91 supermarkets per product but 8 or fewer markets: read market prices with care.'"
                 }
               }
             }

@@ -16,11 +16,6 @@ table fortnights
 		summarizeBy: none
 		sourceColumn: period_start
 
-		variation Variation
-			isDefault
-			relationship: f28c5040-10b7-4074-b7ed-6ffead1c6436
-			defaultHierarchy: LocalDateTable_f1598424-c5fb-4c10-bc80-36cdcbf00c93.'Jerarquía de fechas'
-
 		annotation SummarizationSetBy = User
 
 		annotation UnderlyingDateTimeDataType = Date
@@ -31,11 +26,6 @@ table fortnights
 		lineageTag: e562b2aa-00ef-4ed7-9fb2-559b5ba61d14
 		summarizeBy: none
 		sourceColumn: period_end
-
-		variation Variation
-			isDefault
-			relationship: fb227ceb-83a5-4a10-bc7e-9fe16fb03787
-			defaultHierarchy: LocalDateTable_6a9ba2ea-2db2-43b2-a58f-3bf77db9cf28.'Jerarquía de fechas'
 
 		annotation SummarizationSetBy = User
 

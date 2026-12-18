@@ -1,11 +1,19 @@
 table store_type_item_prices
 	lineageTag: 4d981757-bf24-491e-8192-dc21256a61e9
 
-	measure 'Store type price' = AVERAGE(store_type_item_prices[median_price_mxn])
+	measure 'Store type price' =
+			-- The selected fortnight, or the latest one when none is selected.
+			VAR Selected = SELECTEDVALUE(store_type_item_prices[fortnight])
+			VAR Latest = CALCULATE(MAX(store_type_item_prices[fortnight]), REMOVEFILTERS(store_type_item_prices))
+			RETURN CALCULATE(AVERAGE(store_type_item_prices[median_price_mxn]), store_type_item_prices[fortnight] = COALESCE(Selected, Latest))
 		formatString: \$#,0.00
 		lineageTag: ffe3b9a9-d89c-4ee5-814a-5765f5f01527
 
-	measure 'Stores sampled' = AVERAGE(store_type_item_prices[stores])
+	measure 'Stores sampled' =
+			-- The selected fortnight, or the latest one when none is selected.
+			VAR Selected = SELECTEDVALUE(store_type_item_prices[fortnight])
+			VAR Latest = CALCULATE(MAX(store_type_item_prices[fortnight]), REMOVEFILTERS(store_type_item_prices))
+			RETURN CALCULATE(AVERAGE(store_type_item_prices[stores]), store_type_item_prices[fortnight] = COALESCE(Selected, Latest))
 		formatString: 0
 		lineageTag: 5fbef4a9-b0c4-4c27-a8fb-89fa9f47fdce
 

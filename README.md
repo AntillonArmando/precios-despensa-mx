@@ -70,6 +70,25 @@ An earlier version of this README, based on a single fortnight (July Q1), named 
 
 Queries: [`sql/05_basket_over_time.sql`](sql/05_basket_over_time.sql) · [`sql/04_basket_by_chain.sql`](sql/04_basket_by_chain.sql)
 
+## Dashboard (Power BI)
+
+Four pages built on the [serving layer](sql/06_create_serving.sql): small CSV files in [`serving/`](serving/) that the pipeline exports after every run, so the dashboard never needs access to the database.
+
+| Basket | Products |
+| --- | --- |
+| ![Basket page](docs/img/dashboard_basket.png) | ![Products page](docs/img/dashboard_products.png) |
+| **Chains** | **Store types** |
+| ![Chains page](docs/img/dashboard_chains.png) | ![Store types page](docs/img/dashboard_storetypes.png) |
+
+The report is stored as a **Power BI project (PBIP)** in [`dashboard/`](dashboard/): the semantic model in TMDL and every visual in JSON, so changes to measures and visuals show up in git diffs like any other code.
+
+Design choices:
+- **No misleading numbers.** No totals on tables of different products (an average of medians is not a real price), straight lines instead of smoothed curves, and gaps where Profeco did not publish a fortnight.
+- **Small samples are flagged.** Profeco records 66-91 supermarkets per product but 8 or fewer markets, so the store type page shows how many stores sit behind every price.
+- **Locale-proof loading.** Numbers are read with the `en-US` culture, so `474.40` never becomes 47,440 on a Spanish-language Windows.
+
+To open it: Power BI Desktop → open `dashboard/despensa.pbip` → set the `ServingFolder` parameter to your clone's `serving/` folder → **Refresh**.
+
 ## Scope (v1)
 
 | Decision | Choice |
@@ -113,7 +132,9 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 - [x] One-command pipeline with quality gates (`scripts/run_pipeline.py`)
 - [x] Profile and optimize the clean build: 13 → 4 minutes, same output row for row
 - [ ] Orchestration (Airflow)
-- [ ] Public dashboard
+- [x] Serving layer (pre-aggregated CSV files for dashboards)
+- [x] Power BI dashboard (PBIP, versioned as code)
+- [ ] Public dashboard (Streamlit)
 - [ ] v2: normalize product sizes (price per kg/L)
 
 ## Architecture
@@ -133,7 +154,10 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 ## Repository structure
 
 ```
+├── dashboard/                    # Power BI project (PBIP): model in TMDL, visuals in JSON
+├── dags/                         # Airflow DAG
 ├── data/raw/                     # source CSVs (not versioned, see below)
+├── serving/                      # small CSV files the dashboards read (versioned)
 ├── docs/
 │   ├── img/                      # charts used in this README
 │   ├── exploration_notes.md      # data profiling findings and scope decisions
@@ -142,6 +166,7 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 │   ├── run_pipeline.py           # one command: raw → clean → gates → analytics → gates
 │   ├── load_raw.py               # incremental, idempotent loader: CSV → raw.prices
 │   ├── profile_clean.py          # times every statement of the clean build (rolled back)
+│   ├── export_serving.py         # serving schema → serving/*.csv
 │   ├── explore_data.py           # data profiling: nulls, duplicates, dates, prices
 │   ├── select_basket.py          # picks the v1 basket from the data
 │   └── validate_store_key.py     # tests the store key against merge/split risks
@@ -155,6 +180,7 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 │   ├── 03_investigate_basket.sql # one-off: why a basket product went missing
 │   ├── 04_basket_by_chain.sql    # cheapest basket by chain, one fortnight
 │   ├── 05_basket_over_time.sql   # basket, products and chains across 2026
+│   ├── 06_create_serving.sql     # serving layer: small tables for dashboards
 │   └── preview_basket_by_chain.sql
 ├── CLAUDE.md                     # project conventions for Claude Code
 ├── docker-compose.yml            # PostgreSQL 17

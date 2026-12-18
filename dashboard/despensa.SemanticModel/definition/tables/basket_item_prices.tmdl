@@ -1,7 +1,9 @@
 table basket_item_prices
 	lineageTag: c41e343d-c2e9-45b8-adc2-2d9b19ed5270
 
-	measure 'Item price' = AVERAGE(basket_item_prices[median_price_mxn])
+	measure 'Item price' =
+			-- One product at a time: an average across products is not a real price.
+			IF(HASONEVALUE(basket_item_prices[basket_item]), AVERAGE(basket_item_prices[median_price_mxn]))
 		formatString: \$#,0.00
 		lineageTag: 9ec101d4-9087-4023-8260-e92a5f97b9e0
 
