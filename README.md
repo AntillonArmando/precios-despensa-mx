@@ -1,5 +1,7 @@
 # How much does a grocery basket really cost in Mexico?
 
+[![CI](https://github.com/AntillonArmando/precios-despensa-mx/actions/workflows/ci.yml/badge.svg)](https://github.com/AntillonArmando/precios-despensa-mx/actions/workflows/ci.yml)
+
 A data pipeline that turns Profeco's public retail price data into answers anyone can use: **where is my grocery list cheapest, and how much have prices really gone up?**
 
 > **Status:** 🚧 In progress. The pipeline runs end to end with one command on all 9 fortnights Profeco has published for 2026 (5.3M prices), with quality gates between layers, in about 6 minutes. Next: orchestration with Airflow. See the [roadmap](#roadmap).
@@ -89,6 +91,14 @@ Design choices:
 
 To open it: Power BI Desktop → open `dashboard/despensa.pbip` → set the `ServingFolder` parameter to your clone's `serving/` folder → **Refresh**.
 
+## Tests
+
+[`tests/`](tests/) runs the real SQL files against **8 hand-made rows** in [`tests/fixtures/raw/`](tests/fixtures/raw/), each one reproducing a problem found in Profeco's data: a whole file in a broken encoding, accents replaced by `?`, extra columns, a price listed in two catalogs, two different prices for the same product on the same day, and a genuine accent that must not be touched.
+
+18 tests check the loader (idempotent, incremental, strict about the file format), the clean layer (decoding, repair, one `store_id` per store across three spellings, deduplication, idempotent rebuild), analytics (conflicts resolved by the median, reconciliation) and serving (byte-identical exports).
+
+They run on every push in GitHub Actions against a throwaway PostgreSQL 17, and locally with `pytest`. They create and drop their own `despensa_test` database and never touch the project data.
+
 ## Scope (v1)
 
 | Decision | Choice |
@@ -134,7 +144,8 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 - [ ] Orchestration (Airflow)
 - [x] Serving layer (pre-aggregated CSV files for dashboards)
 - [x] Power BI dashboard (PBIP, versioned as code)
-- [ ] Public dashboard (Streamlit)
+- [x] Test suite on fixture data + CI (GitHub Actions)
+- [ ] Automate the download of new fortnights
 - [ ] v2: normalize product sizes (price per kg/L)
 
 ## Architecture
@@ -183,6 +194,7 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 │   ├── 06_create_serving.sql     # serving layer: small tables for dashboards
 │   └── preview_basket_by_chain.sql
 ├── CLAUDE.md                     # project conventions for Claude Code
+├── tests/                        # pytest suite + fixture CSVs (run in CI)
 ├── docker-compose.yml            # PostgreSQL 17
 ├── .env.example                  # database settings template (copy to .env)
 ├── requirements.txt

@@ -25,6 +25,7 @@ docker compose up -d                       # start PostgreSQL (container despens
 python -u scripts\run_pipeline.py          # raw -> clean -> gates -> analytics -> gates
 python -u scripts\run_pipeline.py --force  # reload every raw file
 python -u scripts\profile_clean.py         # time every statement of the clean build (rolled back)
+pytest -v                                  # 18 tests on fixture data, in a throwaway despensa_test database
 docker exec despensa_db psql -U despensa -d despensa -c "select count(*) from analytics.fact_price;"
 ```
 
@@ -46,9 +47,10 @@ A full run takes ~6 minutes (clean ~4, analytics ~1.5). See docs/architecture.md
 - Prefer the median over the mean for prices.
 - Diagnostic scripts must not change the database (run inside a transaction and roll back).
 - Measure before optimizing; report timings before and after.
+- Every change must keep `pytest` green (it also runs in GitHub Actions). Never fix a failing test by weakening it without understanding why it failed.
 
 ## Roadmap
 
-1. Orchestrate with Airflow.
-2. Dashboard.
+1. Automate the download of new fortnights (new task in the DAG).
+2. Move to Azure.
 3. v2: normalize product sizes (price per kg/L).
