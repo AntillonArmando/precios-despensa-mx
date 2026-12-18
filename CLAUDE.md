@@ -37,6 +37,10 @@ A full run takes ~6 minutes (clean ~4, analytics ~1.5). See docs/architecture.md
 - 2,296 stores after text repair
 - Every quality gate in `run_pipeline.py` must PASS. If a change moves these numbers, explain why before keeping it.
 
+## New data
+
+datos.gob.mx blocks automated clients (Akamai, HTTP 403). Do not try to get around it (no browser impersonation). New files are downloaded by hand into `data/inbox/`; `scripts/ingest_inbox.py` validates them and moves them into `data/raw/`.
+
 ## Rules
 
 - Everything public is in English: code, comments, SQL, docs, README, commit messages, table and column names.
@@ -51,6 +55,6 @@ A full run takes ~6 minutes (clean ~4, analytics ~1.5). See docs/architecture.md
 
 ## Roadmap
 
-1. Automate the download of new fortnights (new task in the DAG).
-2. Move to Azure.
+1. Move to Azure.
+2. Streamlit public dashboard (optional).
 3. v2: normalize product sizes (price per kg/L).

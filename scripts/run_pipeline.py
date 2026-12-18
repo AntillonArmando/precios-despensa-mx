@@ -1,7 +1,7 @@
 """
 Run the whole pipeline with one command, with quality gates between layers.
 
-    raw (incremental load)  ->  clean  ->  [clean gates]  ->  analytics  ->  [analytics gates]
+    inbox  ->  raw (incremental load)  ->  clean  ->  [clean gates]  ->  analytics  ->  [analytics gates]
         ->  serving  ->  [serving gates]  ->  export serving/*.csv
 
 A quality gate is a check with a PASS/FAIL result. If any gate of a stage
@@ -21,6 +21,7 @@ import psycopg
 
 # load_raw.py lives in the same folder: reuse its loader and settings.
 from export_serving import export_all
+from ingest_inbox import ingest_all
 from load_raw import DB_SETTINGS, load_all
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -201,6 +202,11 @@ def done(start):
 def main():
     force = "--force" in sys.argv
     pipeline_start = time.perf_counter()
+
+    t = step("0. Raw: ingest files dropped in data/inbox/")
+    ingested, duplicates, rejected = ingest_all()
+    print(f"  ingested {len(ingested)} file(s), {duplicates} duplicate(s), {rejected} rejected")
+    done(t)
 
     with psycopg.connect(**DB_SETTINGS, autocommit=True) as conn:
         # Notices such as "table does not exist, skipping" are expected noise.

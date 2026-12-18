@@ -72,6 +72,16 @@ An earlier version of this README, based on a single fortnight (July Q1), named 
 
 Queries: [`sql/05_basket_over_time.sql`](sql/05_basket_over_time.sql) · [`sql/04_basket_by_chain.sql`](sql/04_basket_by_chain.sql)
 
+## Getting new data
+
+datos.gob.mx sits behind a bot protection service that rejects automated clients (HTTP 403 for scripts, even with an honest user agent). Getting around it would mean imitating a browser, so this project does not: **downloading a file is the one manual step**, and everything after it is automated.
+
+```
+browser download (b07_2026_q1.csv)  ->  data/inbox/  ->  ingest_inbox  ->  data/raw/qqp_2026_07_q1.csv  ->  pipeline
+```
+
+[`scripts/ingest_inbox.py`](scripts/ingest_inbox.py) runs as the first step of the pipeline and the Airflow DAG. It maps Profeco's file names to the project's, checks the header, drops files identical to what is already loaded (MD5), and moves valid files into `data/raw/` atomically. Anything else goes to `data/inbox/rejected/` and never reaches the pipeline.
+
 ## Dashboard (Power BI)
 
 Four pages built on the [serving layer](sql/06_create_serving.sql): small CSV files in [`serving/`](serving/) that the pipeline exports after every run, so the dashboard never needs access to the database.
@@ -145,7 +155,8 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 - [x] Serving layer (pre-aggregated CSV files for dashboards)
 - [x] Power BI dashboard (PBIP, versioned as code)
 - [x] Test suite on fixture data + CI (GitHub Actions)
-- [ ] Automate the download of new fortnights
+- [x] Landing zone for new files (`data/inbox/` → validated → `data/raw/`)
+- [ ] Move to Azure
 - [ ] v2: normalize product sizes (price per kg/L)
 
 ## Architecture
@@ -178,6 +189,7 @@ Tools: Python (pandas, psycopg), PostgreSQL 17, Docker Compose. More will be add
 │   ├── load_raw.py               # incremental, idempotent loader: CSV → raw.prices
 │   ├── profile_clean.py          # times every statement of the clean build (rolled back)
 │   ├── export_serving.py         # serving schema → serving/*.csv
+│   ├── ingest_inbox.py           # landing zone: data/inbox/ → validated → data/raw/
 │   ├── explore_data.py           # data profiling: nulls, duplicates, dates, prices
 │   ├── select_basket.py          # picks the v1 basket from the data
 │   └── validate_store_key.py     # tests the store key against merge/split risks
@@ -209,7 +221,7 @@ Requirements: Docker Desktop and Python 3.
    ```bash
    docker compose up -d
    ```
-2. **Get the data.** Download the fortnight files from the *Programa Quién es quién en los precios* dataset on datos.gob.mx and save them in `data/raw/` named by the dates they contain: `qqp_YYYY_MM_qN.csv` (`q1` = days 1–15, `q2` = 16–end). Files then load in date order.
+2. **Get the data.** Download the fortnight files from the *Programa Quién es quién en los precios* datasets on datos.gob.mx and drop them, **unrenamed**, into `data/inbox/` (see [Getting new data](#getting-new-data)).
 3. **Run the pipeline** (loads new files, builds `clean` and `analytics`, and stops if any quality gate fails):
    ```bash
    pip install -r requirements.txt

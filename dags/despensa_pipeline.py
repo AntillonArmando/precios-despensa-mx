@@ -1,14 +1,15 @@
 """
 Grocery price pipeline as an Airflow DAG.
 
-    create_raw_schema -> load_raw -> build_clean -> check_clean
+    ingest_inbox -> create_raw_schema -> load_raw -> build_clean -> check_clean
         -> build_analytics -> check_analytics
         -> build_serving -> check_serving -> export_serving
 
 Same steps as scripts/run_pipeline.py, one task each, so a failure shows
 exactly which step broke and a rerun can start from that step.
 
-load_raw is a short-circuit: if no new or changed file was loaded, the rest is
+ingest_inbox moves files dropped in data/inbox/ (downloaded by hand: the source
+blocks automated clients) into data/raw/ after validating them. load_raw is a short-circuit: if no new or changed file was loaded, the rest is
 skipped (nothing to rebuild). Trigger with {"force_rebuild": true} to rebuild
 anyway, or {"force_reload": true} to reload every raw file.
 
@@ -71,6 +72,16 @@ def _check(stage):
 )
 def despensa_pipeline():
     @task
+    def ingest_inbox():
+        from ingest_inbox import ingest_all
+
+        ingested, duplicates, rejected = ingest_all()
+        print(f"ingested {ingested}; {duplicates} duplicate(s); {rejected} rejected")
+        if rejected:
+            # Valid files were still ingested; a rejected one needs a look.
+            print("WARNING: some files were rejected, see data/inbox/rejected/")
+
+    @task
     def create_raw_schema():
         _run_sql("01_create_raw.sql")
 
@@ -119,7 +130,8 @@ def despensa_pipeline():
                 print(f"{name}: {rows:,} rows")
 
     (
-        create_raw_schema()
+        ingest_inbox()
+        >> create_raw_schema()
         >> load_raw()
         >> build_clean()
         >> check_clean()
