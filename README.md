@@ -254,4 +254,4 @@ Code under the [MIT License](LICENSE). The price data belongs to Profeco.
 
 ## Author
 
-**Armando Antillón Pérez** · Computer Engineer (UNAM) · [LinkedIn](https://www.linkedin.com/in/armando-antillon-perez-98741b287)
+**Armando Antillón Pérez** · Computer Engineering, UNAM (degree expected 2027) · [LinkedIn](https://www.linkedin.com/in/armando-antillon-perez-98741b287)
