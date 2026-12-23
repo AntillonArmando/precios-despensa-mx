@@ -210,6 +210,7 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 │   ├── 05_basket_over_time.sql   # basket, products and chains across 2026
 │   ├── 06_create_serving.sql     # serving layer: small tables for dashboards
 │   └── preview_basket_by_chain.sql
+├── LICENSE
 ├── CLAUDE.md                     # project conventions for Claude Code
 ├── tests/                        # pytest suite + fixture CSVs (run in CI)
 ├── .github/workflows/ci.yml      # tests on every push
@@ -246,6 +247,10 @@ On Windows PowerShell, replace `< file.sql` with `Get-Content file.sql |` at the
 Tests: `pip install -r requirements-dev.txt` and `pytest`.
 
 Data files are not included in the repository: they are hundreds of MB each and are published by Profeco.
+
+## License
+
+Code under the [MIT License](LICENSE). The price data belongs to Profeco.
 
 ## Author
 
