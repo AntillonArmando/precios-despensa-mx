@@ -22,10 +22,10 @@ Reasoning behind each step: `docs/architecture.md`. Data quirks: `docs/explorati
 
 ```powershell
 docker compose up -d                       # start PostgreSQL (container despensa_db)
-python -u scripts\run_pipeline.py          # raw -> clean -> gates -> analytics -> gates
+python -u scripts\run_pipeline.py          # inbox -> raw -> clean -> analytics -> serving, with gates
 python -u scripts\run_pipeline.py --force  # reload every raw file
 python -u scripts\profile_clean.py         # time every statement of the clean build (rolled back)
-pytest -v                                  # 18 tests on fixture data, in a throwaway despensa_test database
+pytest -v                                  # 23 tests on fixture data, in a throwaway despensa_test database
 docker exec despensa_db psql -U despensa -d despensa -c "select count(*) from analytics.fact_price;"
 ```
 
