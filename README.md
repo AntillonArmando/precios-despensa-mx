@@ -23,14 +23,80 @@ This project builds a pipeline that ingests, cleans and models that data so the 
 2. How do supermarkets compare with traditional markets (*mercados*)?
 3. How has the price of each product changed across 2026?
 4. Did my basket go up more or less than official inflation?
+5. Where should I buy my groceries? ([short answer](#conclusion-where-to-shop))
 
 ## Architecture
 
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 25, "rankSpacing": 45}}}%%
+flowchart TB
+    subgraph SRC[Source]
+        A[Profeco price files, datos.gob.mx<br/>one CSV per fortnight]
+    end
+
+    subgraph LAND[Landing zone]
+        B[data/inbox<br/>files dropped by hand]
+        C[ingest_inbox.py<br/>checks name, header and MD5]
+        R[inbox/rejected]
+    end
+
+    subgraph PG[PostgreSQL 17, built with SQL]
+        D[raw<br/>rows as text, incremental by SHA-256]
+        E[clean<br/>decoded, typed, deduplicated]
+        F[analytics star schema<br/>fact_price + store, product, date]
+        G[serving<br/>small pre-aggregated tables]
+    end
+
+    subgraph ORCH[Orchestration, Airflow]
+        O[Weekly DAG<br/>one task per step]
+        Q[Quality gates after clean,<br/>analytics and serving]
+        X[Pipeline stops]
+    end
+
+    subgraph OUT[Reporting]
+        H[serving/*.csv<br/>versioned in git]
+        I[Power BI dashboard<br/>4 pages]
+    end
+
+    A -->|manual download| B
+    B --> C
+    C --> D
+    C -.->|invalid file| R
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+    H --> I
+    O -.-> C
+    Q -.-> PG
+    Q -.->|a gate fails| X
+
+    classDef source fill:#ffffff,stroke:#9ca3af,color:#111827
+    classDef ingest fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    classDef raw fill:#f6dcc6,stroke:#b4632d,color:#5a2d0c
+    classDef clean fill:#e2e8f0,stroke:#64748b,color:#1e293b
+    classDef gold fill:#fde68a,stroke:#b45309,color:#78350f
+    classDef orch fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    classDef serve fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef alert fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+    class A source
+    class B,C ingest
+    class D raw
+    class E clean
+    class F,G gold
+    class O,Q orch
+    class H,I serve
+    class R,X alert
+
+    style SRC fill:#f9fafb,stroke:#d1d5db,color:#374151
+    style LAND fill:#eff6ff,stroke:#93c5fd,color:#1e3a8a
+    style PG fill:#fffbeb,stroke:#fcd34d,color:#78350f
+    style ORCH fill:#f5f3ff,stroke:#c4b5fd,color:#4c1d95
+    style OUT fill:#f0fdf4,stroke:#86efac,color:#14532d
 ```
-datos.gob.mx -> inbox -> raw -> clean -> analytics -> serving -> Power BI
- (CSV files)            (as-is) (typed,   (star      (small
-                                deduped)  schema)    CSVs)
-```
+
+Blue is the landing zone; brown, gray and yellow are the raw, clean and modeled layers in PostgreSQL; purple is orchestration, green is what the dashboard reads and red is where bad files or failed checks end up. Dashed lines are side flows.
 
 Details and the evidence behind each decision: [`docs/architecture.md`](docs/architecture.md).
 
@@ -73,24 +139,39 @@ The basket got cheaper because eggs and chicken fell more than potatoes rose. A 
 
 Only chains that sell all 15 products in a fortnight are ranked in it.
 
-| Chain | Times cheapest | Average rank (of 6) |
-| --- | --- | --- |
-| Chedraui Selecto | 4 of 8 | 2.1 |
-| Chedraui | 3 of 9 | 2.7 |
-| Mega Soriana | 1 of 9 | 2.9 |
-| Hipermercado Soriana | 1 of 9 | 3.3 |
-| Wal-mart | 0 of 9 | 4.6 |
-| Soriana Super | 0 of 9 | 5.0 |
+| Chain | Stores sampled | Times cheapest | Average rank (of 6) | Average basket (MXN) |
+| --- | --- | --- | --- | --- |
+| Chedraui Selecto | 1 | 4 of 8 | 2.1 | 452.34 |
+| Chedraui | 2 | 3 of 9 | 2.7 | 455.81 |
+| Mega Soriana | 5 | 1 of 9 | 2.9 | 463.98 |
+| Hipermercado Soriana | 14 to 16 | 1 of 9 | 3.3 | 466.47 |
+| Wal-mart | 13 to 14 | 0 of 9 | 4.6 | 471.86 |
+| Soriana Super | 2 | 0 of 9 | 5.0 | 472.82 |
+
+The average basket uses only the 8 fortnights in which all six chains are ranked, so every chain is compared over the same dates. Stores sampled are the Mexico City branches Profeco visited each fortnight.
 
 An earlier version of this README, based on a single fortnight (July Q1), named Hipermercado Soriana the cheapest chain. With the full history it ranked first only once, so one snapshot was not enough.
+
+### Conclusion: where to shop
+
+| If you want | Go to | What the data shows | Confidence |
+| --- | --- | --- | --- |
+| Everything in one trip | Chedraui Selecto or Chedraui | $452 and $456 on average, $8 to $20 less than the other chains. The $3 between them is a tie: each was cheaper in 4 of 8 fortnights | Medium: consistent, but only 3 stores (Universidad, Plaza América and Ánfora) |
+| Everything in one trip, no Chedraui nearby | Mega Soriana or Hipermercado Soriana | $464 and $466 on average, $5 to $9 less than Wal-mart and Soriana Super | Medium: about 20 stores, small differences |
+| Onion, potato, tomato and banana | Central de Abasto | Cheaper than supermarkets in all 9 fortnights, typically 25% to 58% less | Low: 1 or 2 stalls per product |
+| Tortillas | Supermarket | $13.91 per kg on average, against $22.00 in tortilla shops, in all 9 fortnights | High: 70 or more shops of each type |
+
+**Short answer:** for a single trip, the Chedraui stores in the sample were the cheapest, but choosing the chain saves at most about $20 (4%) on a $450 basket. Buying fresh produce at the Central de Abasto may save more, if the trip is worth it.
+
+This compares prices only, not quality, distance or transport, and does not check whether Central de Abasto stalls require buying in bulk. With so few Chedraui branches, it describes those stores and not the whole chain.
 
 ### Caveats
 
 - Profeco does not visit the same stores every fortnight (between 1,563 and 1,830 stores). Part of a change can come from which stores were visited, not only from prices. A next step is to repeat the analysis on stores present in every fortnight.
-- Three months are missing (February Q1, March, April).
+- Five fortnights are missing (February Q1, March and April).
 - The basket uses one exact presentation per product; chains that sell a product only in another size are not ranked (v2 will compare price per kg/L).
 
-Queries: [`sql/05_basket_over_time.sql`](sql/05_basket_over_time.sql) and [`sql/04_basket_by_chain.sql`](sql/04_basket_by_chain.sql).
+Queries: [`sql/05_basket_over_time.sql`](sql/05_basket_over_time.sql), [`sql/04_basket_by_chain.sql`](sql/04_basket_by_chain.sql) and [`sql/07_where_to_shop.sql`](sql/07_where_to_shop.sql).
 
 ## Getting new data
 
@@ -209,6 +290,7 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 │   ├── 04_basket_by_chain.sql    # cheapest basket by chain, one fortnight
 │   ├── 05_basket_over_time.sql   # basket, products and chains across 2026
 │   ├── 06_create_serving.sql     # serving layer: small tables for dashboards
+│   ├── 07_where_to_shop.sql      # conclusion: chains and store types compared
 │   └── preview_basket_by_chain.sql
 ├── LICENSE
 ├── CLAUDE.md                     # project conventions for Claude Code
