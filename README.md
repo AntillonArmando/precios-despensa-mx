@@ -17,12 +17,26 @@ Every two weeks, Mexico's consumer protection agency (Profeco) publishes hundred
 
 This project builds a pipeline that ingests, cleans and models that data so the questions above can be answered reliably.
 
-## Questions it will answer
+## Questions it answers
 
 1. Which store chain has the cheapest basket in Mexico City?
 2. How do supermarkets compare with traditional markets (*mercados*)?
 3. How has the price of each product changed across 2026?
 4. Did my basket go up more or less than official inflation?
+
+## Architecture
+
+```
+datos.gob.mx -> inbox -> raw -> clean -> analytics -> serving -> Power BI
+ (CSV files)            (as-is) (typed,   (star      (small
+                                deduped)  schema)    CSVs)
+```
+
+Details and the evidence behind each decision: [`docs/architecture.md`](docs/architecture.md).
+
+Tools: Python (psycopg, pytest), PostgreSQL 17, Apache Airflow, Docker Compose, Power BI, GitHub Actions.
+
+Performance: the clean build was profiled with `EXPLAIN (ANALYZE, BUFFERS)` and cut from ~13 to ~4 minutes (-69%) by normalizing text once per distinct value instead of once per row, verified row for row against the previous output. Method and numbers: [`docs/architecture.md#performance`](docs/architecture.md#performance).
 
 ## Results: 2026 in Mexico City
 
@@ -33,6 +47,12 @@ Nine fortnights published by Profeco (January to July 2026), 15 everyday product
 ![Basket total per fortnight](docs/img/basket_total_2026.png)
 
 The basket went from $474.40 (early January) to $462.30 (late July), with its lowest point in late June ($440.73, -7.1%). Profeco did not publish the first half of February, March or April, so the dashed line is not data.
+
+### Official inflation went up while the basket went down
+
+Between the same two fortnights, Mexico's consumer price index (INPC) went from 143.466 to 145.246, a 1.2% increase ([INEGI, January](https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/inpc/inpc_1q2026_01.pdf) and [July](https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/inpc/inpc_2q2026_08.pdf) bulletins). The basket fell 2.6% in that time, a gap of 3.8 percentage points.
+
+This does not mean official inflation is wrong. The INPC is national and covers all household spending, including rent, transport and services; the basket is 15 foods in Mexico City, where eggs, chicken and tomato happened to get cheaper.
 
 ### Fresh food drives the change; packaged goods barely move
 
@@ -155,20 +175,6 @@ From exploring the data (full notes in [`docs/exploration_notes.md`](docs/explor
 - [x] Landing zone for new files (validated before they reach `data/raw/`)
 - [ ] Move to Azure
 - [ ] v2: normalize product sizes (price per kg/L)
-
-## Architecture
-
-```
-datos.gob.mx -> inbox -> raw -> clean -> analytics -> serving -> Power BI
- (CSV files)            (as-is) (typed,   (star      (small
-                                deduped)  schema)    CSVs)
-```
-
-Details and the evidence behind each decision: [`docs/architecture.md`](docs/architecture.md).
-
-Tools: Python (psycopg, pytest), PostgreSQL 17, Apache Airflow, Docker Compose, Power BI, GitHub Actions.
-
-Performance: the clean build was profiled with `EXPLAIN (ANALYZE, BUFFERS)` and cut from ~13 to ~4 minutes (-69%) by normalizing text once per distinct value instead of once per row, verified row for row against the previous output. Method and numbers: [`docs/architecture.md#performance`](docs/architecture.md#performance).
 
 ## Repository structure
 
