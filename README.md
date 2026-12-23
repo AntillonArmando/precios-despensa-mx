@@ -175,13 +175,45 @@ Queries: [`sql/05_basket_over_time.sql`](sql/05_basket_over_time.sql), [`sql/04_
 
 ## Getting new data
 
-datos.gob.mx sits behind a bot protection service that rejects scripts with HTTP 403. Getting around it would mean imitating a browser, which this project does not do. Downloading a file is the one manual step, and everything after it is automated.
+New files are downloaded by hand, because datos.gob.mx blocks scripts. The rest is automatic: drop the file in `data/inbox/` without renaming it, and the next run checks it.
 
-```
-browser download (b07_2026_q1.csv)  ->  data/inbox/  ->  ingest_inbox  ->  data/raw/qqp_2026_07_q1.csv  ->  pipeline
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 40}}}%%
+flowchart TB
+    A([Download the file in a browser<br/>b07_2026_q1.csv])
+    B[(data/inbox)]
+    N{Is it a Profeco<br/>file name?}
+    H{Does it have the<br/>expected columns?}
+    M{Is it already<br/>loaded?}
+    R[(data/inbox/rejected<br/>kept for review)]
+    X([Deleted from the inbox])
+    W[(data/raw<br/>qqp_2026_07_q1.csv)]
+    P([Rest of the pipeline])
+
+    A --> B
+    B --> N
+    N -->|yes| H
+    H -->|yes| M
+    M -->|no, new or changed| W
+    W --> P
+    N -->|no| R
+    H -->|no| R
+    M -->|yes, same MD5| X
+
+    classDef manual fill:#ffedd5,stroke:#ea580c,color:#7c2d12
+    classDef folder fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+    classDef check fill:#e0e7ff,stroke:#4f46e5,color:#312e81
+    classDef rejected fill:#ffe4e6,stroke:#e11d48,color:#881337
+    classDef skipped fill:#f3f4f6,stroke:#9ca3af,color:#374151
+
+    class A manual
+    class B,W,P folder
+    class N,H,M check
+    class R rejected
+    class X skipped
 ```
 
-[`scripts/ingest_inbox.py`](scripts/ingest_inbox.py) runs as the first step of the pipeline and the Airflow DAG. It maps Profeco's file names to the project's, checks the header, drops files identical to what is already loaded (MD5), and moves valid files into `data/raw/` atomically. Anything else goes to `data/inbox/rejected/` and never reaches the pipeline.
+Code: [`scripts/ingest_inbox.py`](scripts/ingest_inbox.py).
 
 ## Dashboard (Power BI)
 
